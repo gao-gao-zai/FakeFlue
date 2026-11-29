@@ -87,8 +87,11 @@ class DisguiseSetupActivity : FlueComponentActivity() {
     }
 
     companion object {
+        /** 总在独立任务里打开（清单里的 taskAffinity），不和 singleTask 的设置页同任务。 */
         fun intent(context: Context, origin: EntryOrigin = EntryOrigin.NONE): Intent =
-            Intent(context, DisguiseSetupActivity::class.java).putExtra(EntryOrigin.EXTRA, origin.name)
+            Intent(context, DisguiseSetupActivity::class.java)
+                .putExtra(EntryOrigin.EXTRA, origin.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 

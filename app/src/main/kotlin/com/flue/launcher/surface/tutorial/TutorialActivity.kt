@@ -123,8 +123,14 @@ class TutorialActivity : FlueComponentActivity() {
     companion object {
         private const val STATE_TOKEN = "tutorial_token"
 
+        /**
+         * 总在独立任务里打开（清单里的 taskAffinity）：第 2 关打开 singleTask 的设置页时，
+         * 设置页在自己的任务里，教程不会被清掉；从设置页返回回到教程。
+         */
         fun intent(context: Context, origin: EntryOrigin = EntryOrigin.NONE): Intent =
-            Intent(context, TutorialActivity::class.java).putExtra(EntryOrigin.EXTRA, origin.name)
+            Intent(context, TutorialActivity::class.java)
+                .putExtra(EntryOrigin.EXTRA, origin.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
