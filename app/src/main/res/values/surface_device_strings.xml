@@ -60,7 +60,6 @@
     <string name="device_auto_time">自动设置时间</string>
     <string name="device_auto_zone">自动设置时区</string>
     <string name="device_24_hour">24 小时制</string>
-    <string name="device_date_time_more">更改日期和时间</string>
     <string name="device_language">语言</string>
     <string name="device_reboot">重启</string>
     <string name="device_shutdown">关机</string>

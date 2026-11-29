@@ -60,7 +60,6 @@
     <string name="device_auto_time">時刻を自動設定</string>
     <string name="device_auto_zone">タイムゾーンを自動設定</string>
     <string name="device_24_hour">24 時間表示</string>
-    <string name="device_date_time_more">日付と時刻を変更</string>
     <string name="device_language">言語</string>
     <string name="device_reboot">再起動</string>
     <string name="device_shutdown">電源を切る</string>

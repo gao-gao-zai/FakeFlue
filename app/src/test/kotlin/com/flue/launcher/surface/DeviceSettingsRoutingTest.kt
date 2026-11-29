@@ -39,40 +39,37 @@ class DeviceSettingsRoutingTest {
     private val write = KnownCapabilities(root = false, writeSettings = true, bluetooth = true)
 
     @Test
-    fun builtInNeedsOnlyKnownCapabilities() {
-        assertFalse(DeviceRouter.builtInAvailable(DevicePage.NETWORK, write))
-        assertTrue(DeviceRouter.builtInAvailable(DevicePage.NETWORK, root))
-        assertTrue(DeviceRouter.builtInAvailable(DevicePage.BLUETOOTH, write))
-        assertTrue(DeviceRouter.builtInAvailable(DevicePage.BLUETOOTH, root))
-        assertFalse(DeviceRouter.builtInAvailable(DevicePage.BLUETOOTH, none))
-        assertTrue(DeviceRouter.builtInAvailable(DevicePage.DISPLAY, write))
-        assertTrue(DeviceRouter.builtInAvailable(DevicePage.DISPLAY, root))
-        assertFalse(DeviceRouter.builtInAvailable(DevicePage.DISPLAY, none))
+    fun controlsNeedOnlyKnownCapabilities() {
+        assertFalse(DeviceRouter.controllable(DevicePage.NETWORK, write))
+        assertTrue(DeviceRouter.controllable(DevicePage.NETWORK, root))
+        assertTrue(DeviceRouter.controllable(DevicePage.BLUETOOTH, write))
+        assertTrue(DeviceRouter.controllable(DevicePage.BLUETOOTH, root))
+        assertFalse(DeviceRouter.controllable(DevicePage.BLUETOOTH, none))
+        assertTrue(DeviceRouter.controllable(DevicePage.DISPLAY, write))
+        assertTrue(DeviceRouter.controllable(DevicePage.DISPLAY, root))
+        assertFalse(DeviceRouter.controllable(DevicePage.DISPLAY, none))
         // 音量调节只用公开 API。
-        assertTrue(DeviceRouter.builtInAvailable(DevicePage.SOUND, none))
+        assertTrue(DeviceRouter.controllable(DevicePage.SOUND, none))
     }
 
     @Test
-    fun devicePagesPreferBuiltInAndFallBackToSingleSystemPage() {
-        assertEquals(PublicRoute.BuiltIn(BuiltInPage.NETWORK), PublicSettingsRouter.route(PublicSettingsItem.NETWORK, null, root))
+    fun devicePagesUseBuiltInUnlessSystemIsExplicitlyChosen() {
+        // 缺少能力也进内置页（只显示状态）：系统子页都带“搜索设置”，能走到任意系统设置。
+        assertEquals(PublicRoute.BuiltIn(BuiltInPage.NETWORK), PublicSettingsRouter.route(PublicSettingsItem.NETWORK, null))
+        assertEquals(PublicRoute.BuiltIn(BuiltInPage.DISPLAY), PublicSettingsRouter.route(PublicSettingsItem.DISPLAY, DeviceRouteChoice.FFLUE))
         assertEquals(
             PublicRoute.System(listOf(Settings.ACTION_WIFI_SETTINGS)),
-            PublicSettingsRouter.route(PublicSettingsItem.NETWORK, null, none),
-        )
-        assertEquals(
-            PublicRoute.System(listOf(Settings.ACTION_WIFI_SETTINGS)),
-            PublicSettingsRouter.route(PublicSettingsItem.NETWORK, DeviceRouteChoice.SYSTEM, root),
+            PublicSettingsRouter.route(PublicSettingsItem.NETWORK, DeviceRouteChoice.SYSTEM),
         )
         assertEquals(
             PublicRoute.System(listOf(Settings.ACTION_DISPLAY_SETTINGS)),
-            PublicSettingsRouter.route(PublicSettingsItem.DISPLAY, DeviceRouteChoice.FFLUE, none),
+            PublicSettingsRouter.route(PublicSettingsItem.DISPLAY, DeviceRouteChoice.SYSTEM),
         )
-        assertEquals(PublicRoute.BuiltIn(BuiltInPage.SOUND), PublicSettingsRouter.route(PublicSettingsItem.SOUND, null, none))
-        assertEquals(PublicRoute.About, PublicSettingsRouter.route(PublicSettingsItem.ABOUT, null, root))
+        assertEquals(PublicRoute.About, PublicSettingsRouter.route(PublicSettingsItem.ABOUT, DeviceRouteChoice.SYSTEM))
     }
 
     @Test
-    fun otherItemsAlwaysOpenBuiltInEvenWithoutCapabilities() {
+    fun otherItemsAlwaysOpenBuiltIn() {
         listOf(
             PublicSettingsItem.NOTIFICATIONS to BuiltInPage.NOTIFICATIONS,
             PublicSettingsItem.BATTERY to BuiltInPage.BATTERY,
@@ -80,8 +77,8 @@ class DeviceSettingsRoutingTest {
             PublicSettingsItem.SECURITY to BuiltInPage.SECURITY,
             PublicSettingsItem.SYSTEM to BuiltInPage.SYSTEM,
         ).forEach { (item, page) ->
-            assertEquals(PublicRoute.BuiltIn(page), PublicSettingsRouter.route(item, null, none))
-            assertEquals(PublicRoute.BuiltIn(page), PublicSettingsRouter.route(item, DeviceRouteChoice.SYSTEM, root))
+            assertEquals(PublicRoute.BuiltIn(page), PublicSettingsRouter.route(item, null))
+            assertEquals(PublicRoute.BuiltIn(page), PublicSettingsRouter.route(item, DeviceRouteChoice.SYSTEM))
         }
     }
 

@@ -4,11 +4,10 @@ import android.content.Context
 import android.widget.Toast
 import com.flue.launcher.R
 import com.flue.launcher.surface.SurfaceRuntime
-import com.flue.launcher.surface.device.DeviceControls
 import com.flue.launcher.surface.device.DeviceSettingsActivity
 
 /**
- * 打开公开设置项（R26、R27）。路由只读已保存的选择和已知能力；内置页直接打开，
+ * 打开公开设置项（R26、R27）。路由只读已保存的选择；内置页直接打开，
  * 系统子页打开前临时放行导航限制，回到本应用任一页面即结束（R29）。
  */
 object PublicSettingsNavigator {
@@ -20,11 +19,7 @@ object PublicSettingsNavigator {
         SurfaceRuntime.get(context).stateStore.setDeviceRoute(page.name, choice.name)
 
     fun route(context: Context, item: PublicSettingsItem): PublicRoute =
-        PublicSettingsRouter.route(
-            item,
-            item.devicePage?.let { choice(context, it) },
-            DeviceControls.capabilities(context),
-        )
+        PublicSettingsRouter.route(item, item.devicePage?.let { choice(context, it) })
 
     /** 打开内置页或系统子页；关于页由调用方自己处理，返回 false。 */
     fun open(context: Context, item: PublicSettingsItem): Boolean = when (val route = route(context, item)) {

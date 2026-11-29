@@ -48,12 +48,10 @@ class PublicSettingsTest {
     }
 
     @Test
-    fun deviceRoutePrefersFflueAndNeedsKnownBuiltIn() {
-        assertEquals(DeviceRouteChoice.FFLUE, DeviceRouter.route(null, builtInAvailable = true))
-        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(null, builtInAvailable = false))
-        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(DeviceRouteChoice.SYSTEM, builtInAvailable = true))
-        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(DeviceRouteChoice.FFLUE, builtInAvailable = false))
-        assertEquals(DeviceRouteChoice.FFLUE, DeviceRouter.route(DeviceRouteChoice.FFLUE, builtInAvailable = true))
+    fun deviceRouteOpensSystemOnlyWhenExplicitlyChosen() {
+        assertEquals(DeviceRouteChoice.FFLUE, DeviceRouter.route(null))
+        assertEquals(DeviceRouteChoice.FFLUE, DeviceRouter.route(DeviceRouteChoice.FFLUE))
+        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(DeviceRouteChoice.SYSTEM))
     }
 
     @Test

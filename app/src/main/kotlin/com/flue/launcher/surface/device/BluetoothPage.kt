@@ -105,6 +105,7 @@ internal fun BluetoothPage(onBack: () -> Unit) {
     val on = remember(resume, tick) { BluetoothControls.enabled(context) }
     val paired = remember(resume, tick, on) { if (on) BluetoothControls.bonded(context) else emptyList() }
     val canDiscover = remember(resume) { BluetoothControls.canDiscover(context) }
+    val controllable = remember(resume) { DeviceControls.bluetoothUsable(context) || RootShell.known(context) }
 
     DisposableEffect(context) {
         val receiver = object : BroadcastReceiver() {
@@ -144,7 +145,7 @@ internal fun BluetoothPage(onBack: () -> Unit) {
                 DeviceToggle(
                     title = stringResource(R.string.public_settings_bluetooth),
                     checked = on,
-                    enabled = !busy,
+                    enabled = controllable && !busy,
                     onToggle = { next ->
                         if (!readOnly && !busy) {
                             busy = true

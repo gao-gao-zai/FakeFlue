@@ -21,7 +21,7 @@ enum class BuiltInPage { NETWORK, BLUETOOTH, DISPLAY, SOUND, NOTIFICATIONS, BATT
 
 /**
  * 已知能力：只读已经保存的结果或本地权限状态（Root 只认授权页检测过的 `rootConfirmed`），
- * 路由时不运行 Root 命令、不探测权限（R27）。
+ * 不运行 Root 命令、不探测权限（R27）。内置页据此决定控件能不能操作。
  */
 data class KnownCapabilities(
     val root: Boolean,
@@ -32,18 +32,21 @@ data class KnownCapabilities(
 )
 
 /**
- * 设备页路由（R27）。伪装公开设置里没有选择时优先 FFlue 内置页；只有明确选了系统，
- * 或内置页缺少必需的已知能力时，才打开对应的单个系统子页。
+ * 设备页路由（R27）。伪装公开设置里只有在管理中明确选了系统，才打开对应的单个系统子页；
+ * 其余情况都进 FFlue 内置页。
+ *
+ * 缺少能力时也不打开系统子页：真机上这些子页（Android 11 的显示、Wi-Fi、蓝牙、声音、日期）
+ * 工具栏都有“搜索设置”，能搜到任意系统设置。内置页此时只显示真实状态，控件不可操作。
  */
 object DeviceRouter {
-    fun route(choice: DeviceRouteChoice?, builtInAvailable: Boolean): DeviceRouteChoice =
-        if (choice != DeviceRouteChoice.SYSTEM && builtInAvailable) DeviceRouteChoice.FFLUE else DeviceRouteChoice.SYSTEM
+    fun route(choice: DeviceRouteChoice?): DeviceRouteChoice =
+        if (choice == DeviceRouteChoice.SYSTEM) DeviceRouteChoice.SYSTEM else DeviceRouteChoice.FFLUE
 
     /**
-     * 内置页需要的最低能力：网络开关和连接只能靠 Root（目标 SDK 不允许普通应用开关 Wi-Fi）；
+     * 内置页能否真正操作：网络开关和连接只能靠 Root（目标 SDK 不允许普通应用开关 Wi-Fi）；
      * 显示要能写系统设置或有 Root；蓝牙用公开 API；声音的音量调节总是可用。
      */
-    fun builtInAvailable(page: DevicePage, caps: KnownCapabilities): Boolean = when (page) {
+    fun controllable(page: DevicePage, caps: KnownCapabilities): Boolean = when (page) {
         DevicePage.NETWORK -> caps.root
         DevicePage.BLUETOOTH -> caps.bluetooth || caps.root
         DevicePage.DISPLAY -> caps.writeSettings || caps.root
@@ -55,7 +58,7 @@ object DeviceRouter {
 sealed interface PublicRoute {
     data class BuiltIn(val page: BuiltInPage) : PublicRoute
 
-    /** 单个系统子页，按顺序尝试；全部失败由页面提示重试。 */
+    /** 单个系统子页（只在管理中明确选了系统时），按顺序尝试；全部失败由页面提示重试。 */
     data class System(val actions: List<String>) : PublicRoute
 
     data object About : PublicRoute
@@ -64,7 +67,7 @@ sealed interface PublicRoute {
 /**
  * 伪装公开设置页的项目（R26）：只放普通手表会有的设置。不放安装卸载、切换桌面、隐藏应用管理和高级调试。
  *
- * [systemActions] 只在设备页选了系统、或内置页缺少能力时使用，而且只列单个系统子页。
+ * [systemActions] 只在管理中把设备页明确选为系统时使用，而且只列单个系统子页。
  * 不允许出现系统设置首页、网络总览、应用列表、安全总览这类能走到完整系统设置的页面。
  */
 enum class PublicSettingsItem(
@@ -103,10 +106,11 @@ object PublicSettingsRouter {
         "android.settings.NOTIFICATION_SETTINGS",
     )
 
-    fun route(item: PublicSettingsItem, choice: DeviceRouteChoice?, caps: KnownCapabilities): PublicRoute {
+    /** 只看保存的选择，不读能力、不探测权限（R27）。 */
+    fun route(item: PublicSettingsItem, choice: DeviceRouteChoice?): PublicRoute {
         val page = item.builtIn ?: return PublicRoute.About
-        val device = item.devicePage ?: return PublicRoute.BuiltIn(page)
-        return when (DeviceRouter.route(choice, DeviceRouter.builtInAvailable(device, caps))) {
+        if (item.devicePage == null) return PublicRoute.BuiltIn(page)
+        return when (DeviceRouter.route(choice)) {
             DeviceRouteChoice.FFLUE -> PublicRoute.BuiltIn(page)
             DeviceRouteChoice.SYSTEM -> PublicRoute.System(item.systemActions)
         }

@@ -251,16 +251,9 @@ internal fun SystemPage(onBack: () -> Unit) {
                             tick++
                         }
                     },
-                    last = root,
+                    last = true,
                 )
-                if (!root) {
-                    // 没有 Root 时手动改时间只能交给系统的日期和时间子页。
-                    AgentSettingsEntry(
-                        title = stringResource(R.string.device_date_time_more),
-                        onClick = if (readOnly) null else ({ context.openSystemPage(Intent(Settings.ACTION_DATE_SETTINGS)) }),
-                        last = true,
-                    )
-                }
+                // 不提供系统“日期和时间”子页：它带“搜索设置”，能走到任意系统设置。
             }
         }
         item(key = "language") {

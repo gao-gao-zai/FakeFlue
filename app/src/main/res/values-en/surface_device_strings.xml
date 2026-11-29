@@ -60,7 +60,6 @@
     <string name="device_auto_time">Set time automatically</string>
     <string name="device_auto_zone">Set time zone automatically</string>
     <string name="device_24_hour">24-hour time</string>
-    <string name="device_date_time_more">Change date and time</string>
     <string name="device_language">Language</string>
     <string name="device_reboot">Restart</string>
     <string name="device_shutdown">Power off</string>

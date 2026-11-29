@@ -42,15 +42,21 @@ internal fun NetworkPage(onBack: () -> Unit) {
     var airplane by remember { mutableStateOf(DeviceControls.airplaneOn(context)) }
     var selected by remember { mutableStateOf<WifiScanResult?>(null) }
     val telephony = remember { DeviceControls.hasTelephony(context) }
+    // 没有已确认的 Root 时只显示真实状态，开关不可操作（目标 SDK 不允许普通应用开关 Wi-Fi）。
+    val root = remember(resume) { RootShell.known(context) }
 
     LaunchedEffect(resume, refresh) {
         wifiOn = DeviceControls.wifiEnabled(context)
         dataOn = DeviceControls.mobileDataEnabled(context)
         airplane = DeviceControls.airplaneOn(context)
-        if (readOnly || !wifiOn) {
+        if (!wifiOn) {
             connected = null
             results = emptyList()
             saved = emptyList()
+            return@LaunchedEffect
+        }
+        if (readOnly || !root) {
+            connected = DeviceControls.connectedSsidPublic(context)
             return@LaunchedEffect
         }
         connected = DeviceControls.connectedSsid(context)
@@ -74,7 +80,7 @@ internal fun NetworkPage(onBack: () -> Unit) {
                 DeviceToggle(
                     title = stringResource(R.string.device_wifi),
                     checked = wifiOn,
-                    enabled = !busy,
+                    enabled = root && !busy,
                     onToggle = { on -> act { DeviceControls.setWifi(context, on) } },
                     last = !wifiOn || connected == null,
                 )
@@ -82,7 +88,7 @@ internal fun NetworkPage(onBack: () -> Unit) {
                     AgentSettingsEntry(
                         title = ssid,
                         subtitle = stringResource(R.string.device_wifi_connected),
-                        onClick = if (readOnly) null else ({
+                        onClick = if (readOnly || !root) null else ({
                             selected = results.firstOrNull { it.ssid == ssid } ?: WifiScanResult(ssid, 0, WifiSecurity.WPA2)
                         }),
                         last = true,
@@ -90,7 +96,7 @@ internal fun NetworkPage(onBack: () -> Unit) {
                 }
             }
         }
-        if (wifiOn) {
+        if (wifiOn && root) {
             item(key = "wifi_nearby") {
                 val nearby = results.filter { it.ssid != connected }
                 AgentSettingsGroup(stringResource(R.string.device_wifi_nearby)) {
@@ -132,13 +138,13 @@ internal fun NetworkPage(onBack: () -> Unit) {
                     DeviceToggle(
                         title = stringResource(R.string.device_mobile_data),
                         checked = dataOn,
-                        enabled = !busy,
+                        enabled = root && !busy,
                         onToggle = { on -> act { DeviceControls.setMobileData(context, on) } },
                     )
                     DeviceToggle(
                         title = stringResource(R.string.device_airplane),
                         checked = airplane,
-                        enabled = !busy,
+                        enabled = root && !busy,
                         onToggle = { on -> act { DeviceControls.setAirplane(context, on) } },
                         last = true,
                     )

@@ -82,6 +82,12 @@ object DeviceControls {
     suspend fun connectedSsid(context: Context): String? =
         RootShell.run(context, DeviceCommands.WIFI_STATUS)?.output?.let(DeviceCommands::parseConnectedSsid)
 
+    /** 没有 Root 时的当前网络名：公开 API，需要位置权限，读不到返回 null。 */
+    @Suppress("DEPRECATION")
+    fun connectedSsidPublic(context: Context): String? = runCatching {
+        context.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid
+    }.getOrNull()?.removeSurrounding("\"")?.takeIf { it.isNotBlank() && it != WifiManager.UNKNOWN_SSID }
+
     suspend fun scan(context: Context, refresh: Boolean): List<WifiScanResult> {
         if (refresh) RootShell.run(context, DeviceCommands.WIFI_START_SCAN)
         val text = RootShell.run(context, DeviceCommands.WIFI_SCAN_RESULTS)?.takeIf { it.ok }?.output ?: return emptyList()
