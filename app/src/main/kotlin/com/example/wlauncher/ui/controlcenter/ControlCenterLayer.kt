@@ -225,6 +225,20 @@ internal fun controlCenterCardPlacement(
     )
 }
 
+/**
+ * 内容能滚动、还没进入关闭阶段时，松手速度够快的上划直接关闭控制中心。
+ *
+ * 平时要先滚到底、再拉过底边回弹才开始关闭（两段式），手表上内容往往只多出一点，
+ * 用户要连划两次还得多拖一段（2026-11-29 实机反馈）。慢拖仍然只滚动内容。
+ * [velocityProgressPerSecond] 与 [resolveOverlaySettleOpen] 同一单位：每秒划过多少个 0.8 屏高，向上为负。
+ */
+internal fun isControlCenterFlickDismiss(velocityProgressPerSecond: Float): Boolean =
+    velocityProgressPerSecond.isFinite() &&
+        velocityProgressPerSecond <= -CONTROL_CENTER_FLICK_DISMISS_VELOCITY
+
+/** 比覆层松手判定的 1.6 高一些，免得正常翻看内容时的余速误关。 */
+internal const val CONTROL_CENTER_FLICK_DISMISS_VELOCITY = 2.4f
+
 internal fun controlCenterHeaderScrollOffset(
     verticalScrollEnabled: Boolean,
     scrollOffsetPx: Int,
@@ -535,6 +549,17 @@ fun ControlCenterLayer(
                         sharedVerticalElasticState.connection.onPreFling(Velocity.Zero)
                     }
                     currentOnDismissRelease(progress, velocity, false)
+                    return available
+                }
+                val flickVelocity = available.y /
+                    (controlCenterViewportHeightPx.coerceAtLeast(1) * 0.8f)
+                if (isControlCenterFlickDismiss(flickVelocity)) {
+                    scrollDismissDragPx = 0f
+                    if (sharedVerticalElasticState.offsetPx != 0f) {
+                        sharedVerticalElasticState.connection.onPreFling(Velocity.Zero)
+                    }
+                    currentOnDismissProgressChange(1f)
+                    currentOnDismissRelease(1f, flickVelocity, false)
                     return available
                 }
                 if (sharedVerticalElasticState.offsetPx != 0f) {
