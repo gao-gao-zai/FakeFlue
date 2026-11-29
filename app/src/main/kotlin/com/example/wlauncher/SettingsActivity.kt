@@ -444,6 +444,8 @@ class SettingsActivity : FlueComponentActivity() {
     private var launchRequestId = 0L
     private var launchConfig by mutableStateOf(SettingsLaunchConfig())
     private var appliedWindowBackgroundArgb: Int? = null
+    /** FFlue：从教程打开时，关闭后要回去的任务（R20，见 ReturnToTask）。 */
+    private var returnTaskId: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -453,6 +455,7 @@ class SettingsActivity : FlueComponentActivity() {
         )
         RecentsVisibility.apply(this)
         if (!passesSurfaceEntryGate(intent, redirect = true)) return
+        returnTaskId = com.flue.launcher.surface.entry.ReturnToTask.read(intent)
         launchConfig = intent.readSettingsLaunchConfig()
         watchSurfaceEntryGate()
         setContent {
@@ -517,7 +520,15 @@ class SettingsActivity : FlueComponentActivity() {
         super.onNewIntent(intent)
         if (!passesSurfaceEntryGate(intent, redirect = true)) return
         setIntent(intent)
+        returnTaskId = com.flue.launcher.surface.entry.ReturnToTask.read(intent)
         launchConfig = intent.readSettingsLaunchConfig()
+    }
+
+    override fun finish() {
+        // FFlue：先把教程调回前台再关闭，避免落在同亲和性的别的任务里（R20）。
+        returnTaskId?.let { com.flue.launcher.surface.entry.ReturnToTask.bringToFront(this, it) }
+        returnTaskId = null
+        super.finish()
     }
 
     /**
