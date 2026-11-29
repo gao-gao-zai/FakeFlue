@@ -258,7 +258,7 @@
     <string name="surface_tutorial_level_reset">重置密码</string>
     <string name="surface_tutorial_level_drawer_intro">表盘下滑打开控制中心 → 按住电量 2 秒后松手 → 输入隐藏密码 → 打开完整抽屉 → 返回表盘。</string>
     <string name="surface_tutorial_level_menu_intro">从表盘上滑打开应用 → 设置 → 关于 → 按住返回按钮 2 秒后向右拖过安全区 3/4 再松手 → 输入密码 → 隐藏菜单 → 临时完整设置（会真正打开设置页）。</string>
-    <string name="surface_tutorial_level_reset_intro">从表盘到关于页 → 按住返回按钮 2 秒后向下拖过安全区 3/4 再松手 → 点系统版本号 → 设置并确认一个练习密码（只模拟保存，不会改掉真实密码）。</string>
+    <string name="surface_tutorial_level_reset_intro">从表盘到关于页 → 按住返回按钮 2 秒后向下拖过安全区 3/4 再松手（成功后页面会锁住：不能滑动，只有版本号和返回按钮能点） → 点系统版本号 → 设置并确认一个练习密码（只模拟保存，不会改掉真实密码）。</string>
     <string name="surface_tutorial_level_start">开始本关</string>
     <string name="surface_tutorial_quit_level">退出本关</string>
     <string name="surface_tutorial_level_done">本关完成</string>

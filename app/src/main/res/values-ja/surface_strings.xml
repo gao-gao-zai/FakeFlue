@@ -258,7 +258,7 @@
     <string name="surface_tutorial_level_reset">パスコードのリセット</string>
     <string name="surface_tutorial_level_drawer_intro">文字盤で下にスワイプしてコントロールセンター → 電池を 2 秒押して離す → 隠しパスコードを入力 → 完全なドロワー → 文字盤に戻る。</string>
     <string name="surface_tutorial_level_menu_intro">文字盤で上にスワイプしてアプリ → 設定 → 情報 → 戻るボタンを 2 秒押してセーフエリアの 3/4 まで右へドラッグして離す → パスコード → 隠しメニュー → 一時的な完全設定（実際に設定が開きます）。</string>
-    <string name="surface_tutorial_level_reset_intro">文字盤から情報ページへ → 戻るボタンを 2 秒押してセーフエリアの 3/4 まで下へドラッグして離す → ビルド番号をタップ → 練習用パスコードを 2 回入力（保存は模擬のみで実際のパスコードは変わりません）。</string>
+    <string name="surface_tutorial_level_reset_intro">文字盤から情報ページへ → 戻るボタンを 2 秒押してセーフエリアの 3/4 まで下へドラッグして離す（成功するとページが固定され、スクロールできず、ビルド番号と戻るボタンだけが反応します）→ ビルド番号をタップ → 練習用パスコードを 2 回入力（保存は模擬のみで実際のパスコードは変わりません）。</string>
     <string name="surface_tutorial_level_start">レッスン開始</string>
     <string name="surface_tutorial_quit_level">レッスンを終了</string>
     <string name="surface_tutorial_level_done">レッスン完了</string>
