@@ -168,6 +168,8 @@ fun FfluePageScaffold(
     onBack: () -> Unit,
     subtitle: String? = null,
     swipeBackEnabled: Boolean = true,
+    /** 为 false 时不显示返回按钮（首次使用的欢迎页不允许离开）。 */
+    showBackButton: Boolean = true,
     bottomBar: (@Composable RowScope.() -> Unit)? = null,
     /** 要跳到的列表位置（第 0 项是页头）；跳完调用 [onScrolled]，调用方把它清成 null。 */
     scrollTo: Int? = null,
@@ -238,7 +240,14 @@ fun FfluePageScaffold(
                 verticalArrangement = Arrangement.spacedBy(if (style.uiStyle == UiStyle.APPLE_WATCH) 16.dp else 12.dp),
             ) {
                 item(key = "fflue_page_header") {
-                    FflueHeader(title = title, subtitle = subtitle, centered = rounded, onBack = onBack, backArea = backArea)
+                    FflueHeader(
+                        title = title,
+                        subtitle = subtitle,
+                        centered = rounded,
+                        onBack = onBack,
+                        backArea = backArea,
+                        showBackButton = showBackButton,
+                    )
                 }
                 content()
             }
@@ -277,6 +286,7 @@ private fun FflueHeader(
     centered: Boolean,
     onBack: () -> Unit,
     backArea: BackAreaHandler? = null,
+    showBackButton: Boolean = true,
 ) {
     val style = LauncherTheme.style
     val roundScreen = isFlueScreenRound()
@@ -291,7 +301,7 @@ private fun FflueHeader(
                 Arrangement.spacedBy(12.dp)
             },
         ) {
-            FflueBackButton(onBack, backArea)
+            if (showBackButton) FflueBackButton(onBack, backArea)
             if (inlineTitle) Text(
                 text = title,
                 modifier = Modifier.weight(1f),
