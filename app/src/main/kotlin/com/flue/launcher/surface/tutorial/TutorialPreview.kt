@@ -231,7 +231,15 @@ internal fun TutorialPreview(
                         events.onFullSettings()
                         // R20：第二关必须真正打开设置页。
                         if (openRealSettings) {
-                            runCatching { context.startActivity(Intent(context, SettingsActivity::class.java)) }
+                            // 关闭设置页时回到教程所在任务，不落进别的同亲和性任务（如首次引导）。
+                            runCatching {
+                                context.startActivity(
+                                    com.flue.launcher.surface.entry.ReturnToTask.attach(
+                                        Intent(context, SettingsActivity::class.java),
+                                        context,
+                                    ),
+                                )
+                            }
                         }
                     },
                     onChangeSecret = ::notInTutorial,
