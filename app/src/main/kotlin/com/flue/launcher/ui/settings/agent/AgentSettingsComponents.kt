@@ -79,6 +79,8 @@ internal fun AgentSettingsScreen(
     title: String,
     subtitle: String? = null,
     onBack: () -> Unit,
+    /** 为 false 时既没有返回按钮也不能右滑返回（系统返回键由调用方自己处理）。 */
+    backEnabled: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
     FfluePageScaffold(
@@ -86,6 +88,8 @@ internal fun AgentSettingsScreen(
         title = title,
         subtitle = subtitle,
         onBack = onBack,
+        swipeBackEnabled = backEnabled,
+        showBackButton = backEnabled,
         content = content,
     )
 }

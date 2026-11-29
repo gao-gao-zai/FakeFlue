@@ -101,6 +101,11 @@ class SurfaceOnboardingActivity : FlueComponentActivity() {
 
 private enum class OnboardingStep { WELCOME, CHOOSE_MODE, DEFAULT_HOME }
 
+internal object OnboardingRules {
+    /** 欢迎页能否返回离开：只有已经走完过一次（从设置重新运行）时才可以。 */
+    fun welcomeClosable(welcomeCompleted: Boolean): Boolean = welcomeCompleted
+}
+
 @Composable
 private fun OnboardingFlow(resumeDefaultHome: Boolean, onFinished: (SurfaceMode) -> Unit) {
     val context = LocalContext.current
@@ -111,10 +116,13 @@ private fun OnboardingFlow(resumeDefaultHome: Boolean, onFinished: (SurfaceMode)
     }
     var chosen by rememberSaveable { mutableStateOf(runtime.controller.mode.value) }
     var skipRequested by rememberSaveable { mutableStateOf(false) }
+    // 首次使用时欢迎页不能关闭：关掉会露出没选过模式的完整桌面，下次按 HOME 又弹回来，
+    // 用户不知道发生了什么（2026-11-29 实机反馈）。从设置里重新运行时照常可以返回。
+    val welcomeClosable = remember(runtime) { OnboardingRules.welcomeClosable(runtime.stateStore.welcomeCompleted) }
 
     fun goBack() {
         when (step) {
-            OnboardingStep.WELCOME -> activity?.finish()
+            OnboardingStep.WELCOME -> if (welcomeClosable) activity?.finish()
             OnboardingStep.CHOOSE_MODE -> step = OnboardingStep.WELCOME
             OnboardingStep.DEFAULT_HOME -> {
                 skipRequested = false
@@ -132,6 +140,7 @@ private fun OnboardingFlow(resumeDefaultHome: Boolean, onFinished: (SurfaceMode)
             title = stringResource(R.string.onboarding_welcome_title),
             subtitle = stringResource(R.string.onboarding_welcome_body),
             onBack = ::goBack,
+            backEnabled = welcomeClosable,
         ) {
             item(key = "start") {
                 AgentSettingsGroup {
