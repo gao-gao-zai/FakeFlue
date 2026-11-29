@@ -3129,6 +3129,7 @@ private fun isDndEnabled(context: Context): Boolean =
 private fun toggleDnd(context: Context) {
     val manager = context.getSystemService(NotificationManager::class.java) ?: return
     if (!manager.isNotificationPolicyAccessGranted) {
+        com.flue.launcher.surface.device.DisguiseControls.toggleDndWithRoot(context)
         return
     }
     val next = if (isDndEnabled(context)) {
@@ -3151,6 +3152,9 @@ private fun openDndSettings(context: Context) {
 }
 
 private fun openSettings(context: Context, action: String, data: Uri? = null) {
+    // R26–R28：伪装下控制中心不进完整系统设置，也不打开授权页；设置首页换成公开“设置”，
+    // 网络、蓝牙、勿扰换成对应的公开设置项。
+    if (com.flue.launcher.surface.device.DisguiseControls.handleSystemPage(context, action)) return
     runCatching {
         context.startActivity(
             Intent(action).apply {
@@ -3174,6 +3178,8 @@ private fun openInternetConnectivityPanel(
     context: Context,
     launcher: ActivityResultLauncher<Intent>
 ) {
+    // 系统互联网面板的“更多”会进入网络总览：伪装下改开公开“网络”。
+    if (com.flue.launcher.surface.device.DisguiseControls.handleSystemPage(context, Settings.ACTION_WIRELESS_SETTINGS)) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val intent = Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
         val resolved = intent.resolveActivity(context.packageManager)

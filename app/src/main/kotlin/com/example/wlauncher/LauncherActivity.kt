@@ -451,7 +451,12 @@ fun LauncherScreen(vm: LauncherViewModel, aodController: AodController? = null) 
     val faceIgnoresBackKey by vm.faceIgnoresBackKey.collectAsStateWithLifecycle()
     val powerMenuButtonEnabled by vm.powerMenuButtonEnabled.collectAsStateWithLifecycle()
     val uiStyle by vm.uiStyle.collectAsStateWithLifecycle()
-    val notificationAccessGranted by vm.notificationAccessGranted.collectAsStateWithLifecycle()
+    val notificationAccessReal by vm.notificationAccessGranted.collectAsStateWithLifecycle()
+    val surfaceModeNow by remember(context) { SurfaceRuntime.get(context).controller.mode }.collectAsStateWithLifecycle()
+    val disguiseActive = surfaceModeNow == com.flue.launcher.surface.mode.SurfaceMode.DISGUISE
+    // R28：伪装日常界面不出现授权提示和授权页。没有通知使用权时按“没有通知、未在播放”显示，
+    // 不冒充已经拿到通知。
+    val notificationAccessGranted = notificationAccessReal || disguiseActive
     val sideScreenPreviewGroups by vm.sideScreenPreviewGroups.collectAsStateWithLifecycle()
     val notificationGroups by vm.notificationGroups.collectAsStateWithLifecycle()
     val revealedNotificationTarget by vm.revealedNotificationTarget.collectAsStateWithLifecycle()
@@ -656,7 +661,10 @@ fun LauncherScreen(vm: LauncherViewModel, aodController: AodController? = null) 
     }
     val openAccessibilitySettings: () -> Unit = remember(context) {
         {
-            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            // R26、R28：伪装下不打开无障碍设置（授权页，还会列出本应用的服务）。
+            if (!com.flue.launcher.surface.device.DisguiseControls.active(context)) {
+                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
             Unit
         }
     }
@@ -684,6 +692,14 @@ fun LauncherScreen(vm: LauncherViewModel, aodController: AodController? = null) 
         {
             if (aodController?.enterAodNow() == true) {
                 vibrateHaptic(context)
+            } else if (com.flue.launcher.surface.device.DisguiseControls.active(context)) {
+                // 伪装下熄屏不走授权：平台方式不可用时，有 Root 直接熄屏，否则提示不可用。
+                val locked = if (screenLockControlMode(Build.VERSION.SDK_INT) == ScreenLockControlMode.DEVICE_ADMIN) {
+                    FlueDeviceAdminController.lockScreen(context)
+                } else {
+                    FlueAccessibilityService.lockScreen()
+                }
+                if (locked) vibrateHaptic(context) else com.flue.launcher.surface.device.DisguiseControls.sleep(context)
             } else if (screenLockControlMode(Build.VERSION.SDK_INT) == ScreenLockControlMode.DEVICE_ADMIN) {
                 if (FlueDeviceAdminController.lockScreen(context)) {
                     vibrateHaptic(context)
@@ -715,7 +731,10 @@ fun LauncherScreen(vm: LauncherViewModel, aodController: AodController? = null) 
     val openPowerDialogWithAccessibility: () -> Unit = remember(context, openAccessibilitySettings) {
         {
             if (!FlueAccessibilityService.openPowerDialog()) {
-                if (FlueAccessibilityService.isEnabled(context)) {
+                if (com.flue.launcher.surface.device.DisguiseControls.active(context)) {
+                    // 伪装下不出现授权提示：有 Root 直接打开系统电源菜单，否则提示不可用。
+                    com.flue.launcher.surface.device.DisguiseControls.powerMenu(context)
+                } else if (FlueAccessibilityService.isEnabled(context)) {
                     Toast.makeText(
                         context,
                         context.getString(R.string.toast_accessibility_connecting),

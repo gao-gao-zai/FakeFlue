@@ -88,7 +88,14 @@ class SurfaceStateStore(private val prefs: SharedPreferences) : SurfaceStateStor
             prefs.edit().putString(KEY_QUICK_KEY_PATTERN, value.name).commit()
         }
 
+    /** R27：伪装公开设置里设备页的来源（FFLUE／SYSTEM）。没有记录时为 null，由路由决定默认值。 */
+    fun deviceRoute(page: String): String? = prefs.getString(KEY_DEVICE_ROUTE_PREFIX + page, null)
+
+    fun setDeviceRoute(page: String, choice: String): Boolean =
+        prefs.edit().putString(KEY_DEVICE_ROUTE_PREFIX + page, choice).commit()
+
     companion object {
+        const val KEY_DEVICE_ROUTE_PREFIX = "device_route_"
         const val FILE_NAME = "fflue_surface_state"
         const val KEY_DISGUISE_SETUP_STEPS = "disguise_setup_steps"
         const val KEY_TUTORIAL_VERSION = "tutorial_version"

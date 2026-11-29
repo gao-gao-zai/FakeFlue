@@ -104,6 +104,8 @@ internal fun TutorialPreview(
 ) {
     val context = LocalContext.current
     var screen by remember { mutableStateOf(PreviewScreen.FACE) }
+    // 公开设置里点开的内置页（R27：教程预览只打开内部只读页面，不跳系统页、不执行操作）。
+    var settingsPage by remember { mutableStateOf<com.flue.launcher.surface.publicsettings.BuiltInPage?>(null) }
     var challenge by remember { mutableStateOf(Challenge.NONE) }
     var counting by remember { mutableStateOf(false) }
     var taps by remember { mutableIntStateOf(0) }
@@ -117,6 +119,7 @@ internal fun TutorialPreview(
     }
 
     fun show(target: PreviewScreen) {
+        settingsPage = null
         when (target) {
             PreviewScreen.FACE -> {
                 if (screen == PreviewScreen.DRAWER) events.onStep(TeachStep.DRAWER_BACK_TO_FACE)
@@ -178,14 +181,25 @@ internal fun TutorialPreview(
                 )
             }
             PreviewScreen.SETTINGS -> {
-                BackHandler { show(PreviewScreen.APP_LIST) }
-                PublicSettingsListPage(
-                    onBack = { show(PreviewScreen.APP_LIST) },
-                    onOpenAbout = {
-                        events.onStep(TeachStep.OPEN_ABOUT)
-                        show(PreviewScreen.ABOUT)
-                    },
-                )
+                val page = settingsPage
+                if (page != null) {
+                    BackHandler { settingsPage = null }
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.flue.launcher.surface.device.LocalDeviceReadOnly provides true,
+                    ) {
+                        com.flue.launcher.surface.device.BuiltInPageContent(page, onBack = { settingsPage = null })
+                    }
+                } else {
+                    BackHandler { show(PreviewScreen.APP_LIST) }
+                    PublicSettingsListPage(
+                        onBack = { show(PreviewScreen.APP_LIST) },
+                        onOpenAbout = {
+                            events.onStep(TeachStep.OPEN_ABOUT)
+                            show(PreviewScreen.ABOUT)
+                        },
+                        onOpenItem = { item -> settingsPage = item.builtIn },
+                    )
+                }
             }
             PreviewScreen.ABOUT -> {
                 BackHandler(enabled = challenge == Challenge.NONE) { show(PreviewScreen.SETTINGS) }

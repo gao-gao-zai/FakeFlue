@@ -163,18 +163,19 @@ object CommSystem {
             legacyChangeIntent(role, target)
         }
 
-    /** 打开系统选择；失败时退回系统设置首页。返回是否打开了。 */
+    /**
+     * 打开系统选择，返回是否打开了。不退回系统设置首页（R26）：打不开时由恢复页提示，
+     * 已确认 Root 时还可以用命令交还。
+     */
     fun openRestore(context: Context, role: CommRole, target: String): Boolean {
-        val candidates = listOf(restoreIntent(role, target), Intent(Settings.ACTION_SETTINGS))
-        for (intent in candidates) {
-            try {
-                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return true
-            } catch (_: ActivityNotFoundException) {
-            } catch (_: SecurityException) {
-            }
+        return try {
+            context.startActivity(restoreIntent(role, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
         }
-        return false
     }
 
     fun rootConfirmed(context: Context): Boolean = SurfaceRuntime.get(context).stateStore.rootConfirmed

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -23,7 +24,11 @@ import com.flue.launcher.ui.settings.agent.AgentSettingsGroup
 
 /** 电池页（R31）：页面可见期间跟随系统电池广播实时刷新。 */
 @Composable
-internal fun BatteryToolScreen(onBack: () -> Unit) {
+internal fun BatteryToolScreen(
+    onBack: () -> Unit,
+    /** 公开设置的“电池”在这里加省电模式（R26）。 */
+    extra: (LazyListScope.() -> Unit)? = null,
+) {
     val context = LocalContext.current
     var info by remember { mutableStateOf(BatteryReader.read(context)) }
     DisposableEffect(context) {
@@ -86,6 +91,7 @@ internal fun BatteryToolScreen(onBack: () -> Unit) {
                 )
             }
         }
+        extra?.invoke(this)
         item(key = "note") { ToolNote(stringResource(R.string.surface_tool_battery_note)) }
     }
 }
