@@ -243,17 +243,21 @@
             android:theme="@style/Theme.WatchLauncher"
             android:screenOrientation="portrait" />
 
-        <!-- R19 伪装专属配置向导、R20–R22 强制教程：只由本应用启动，不导出。 -->
+        <!-- R19 伪装专属配置向导、R20–R22 强制教程：只由本应用启动，不导出。
+             两者放在独立任务里：教程第 2 关要真正打开 singleTask 的 SettingsActivity，
+             同任务时会被系统连同向导一起清掉，返回后教程丢失（2026-11-29 实机发现）。 -->
         <activity
             android:name="com.flue.launcher.surface.setup.DisguiseSetupActivity"
             android:exported="false"
             android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.disguise_setup"
             android:theme="@style/Theme.WatchLauncher"
             android:screenOrientation="portrait" />
         <activity
             android:name="com.flue.launcher.surface.tutorial.TutorialActivity"
             android:exported="false"
             android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.disguise_setup"
             android:theme="@style/Theme.WatchLauncher"
             android:screenOrientation="portrait" />
 

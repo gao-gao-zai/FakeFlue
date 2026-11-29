@@ -72,6 +72,10 @@ private class GuardDaemon(
         val previous = pidFile.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull()
         pidFile.writeText(myPid.toString())
         watchPackage()
+        RecentsBlocker(
+            blocking = { current.first and StatusBarFlags.DISABLE_RECENTS != 0 },
+            bounce = ::returnToLauncher,
+        ).start()
         reply(GuardProtocol.Reply.Ready(GuardProtocol.VERSION, myPid))
 
         val input = BufferedReader(InputStreamReader(System.`in`))
@@ -167,6 +171,12 @@ private class GuardDaemon(
                 giveUp("no-takeover", next.attempts, launchFallback = false)
             }
         }
+    }
+
+    /** 多任务页被打开（[RecentsBlocker]）：回到伪装桌面，盖过多任务页。 */
+    private fun returnToLauncher() {
+        exec("am", "start", "--user", "0", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME",
+            "-f", "0x10000000", "-n", relaunchComponent)
     }
 
     private fun giveUp(reason: String, attempts: Int, launchFallback: Boolean): Nothing {
