@@ -42,7 +42,8 @@ import com.flue.launcher.viewmodel.LauncherViewModel
  *
  * 关于页同时承载两个隐藏入口：返回区域按住 2 秒后右拖 → 静默验证 → 管理菜单（R15）；
  * 下拖 → 本次流程点系统版本号 100 次 → 不验证旧密码设置新密码（R17）。
- * 两者都不留任何可见提示。
+ * 两者都不留任何可见提示；下拖起手成功后只是整页锁住（只有版本号和返回按钮能点、不能滑动），
+ * 离开页面、熄屏或来电清零。
  */
 class PublicSettingsActivity : FlueComponentActivity() {
 
@@ -135,7 +136,7 @@ class PublicSettingsActivity : FlueComponentActivity() {
                                 BackDragResult.NONE -> Unit
                             }
                         },
-                        onPageSwipe = ::stopResetCounting,
+                        resetCounting = resetCounting,
                     )
                     if (challenge) {
                         val secret = remember { runtime.readableSecret() }

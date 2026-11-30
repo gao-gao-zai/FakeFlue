@@ -215,10 +215,7 @@ internal fun TutorialPreview(
                             BackDragResult.NONE -> Unit
                         }
                     },
-                    onPageSwipe = {
-                        if (counting) events.onRewind(TeachStep.DRAG_DOWN)
-                        stopCounting()
-                    },
+                    resetCounting = counting,
                 )
             }
             PreviewScreen.MENU -> {

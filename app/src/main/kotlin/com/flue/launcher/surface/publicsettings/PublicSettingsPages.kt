@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -25,6 +24,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -105,7 +105,8 @@ internal fun PublicSettingsListPage(onBack: () -> Unit, onOpenAbout: () -> Unit)
  *
  * @param onBuildNumberTap 点系统版本号时调用（公开页用来接 R17 重置计数）。显示覆盖不改变这一项的身份。
  * @param onBackAreaDrag 返回区域按住 2 秒后拖动的结果（R15、R17）；null 时返回按钮是普通按钮。
- * @param onPageSwipe 页面上出现任何超过触摸容差的滑动时调用（R17 清零计数）。
+ * @param resetCounting R17 重置计数进行中：整页只有系统版本号和返回按钮能点，滑动全部吞掉
+ *   （不滚动、不右滑返回、不清零计数），返回按钮只当普通按钮。页面被“锁住”本身就是起手成功的提示。
  * @param extra 额外条目（完整设置在这里放“关于 FFlue”）。
  */
 @Composable
@@ -113,7 +114,7 @@ internal fun DeviceAboutPage(
     onBack: () -> Unit,
     onBuildNumberTap: (() -> Unit)? = null,
     onBackAreaDrag: ((BackDragResult) -> Unit)? = null,
-    onPageSwipe: (() -> Unit)? = null,
+    resetCounting: Boolean = false,
     extra: (LazyListScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -123,31 +124,13 @@ internal fun DeviceAboutPage(
     }
     val overrides = remember(resumeTick) { AboutOverrides.read(context) }
     val unknown = stringResource(R.string.about_unknown)
-    val swipe by rememberUpdatedState(onPageSwipe)
-    val touchSlop = LocalViewConfiguration.current.touchSlop
-    Box(
-        Modifier.fillMaxSize().pointerInput(onPageSwipe != null) {
-            if (onPageSwipe == null) return@pointerInput
-            // 只观察不消费：滚动、右滑返回照常工作。
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if ((change.position - down.position).getDistance() > touchSlop) {
-                        swipe?.invoke()
-                        break
-                    }
-                    if (!change.pressed) break
-                }
-            }
-        },
-    ) {
+    Box(Modifier.fillMaxSize().swallowSwipes(resetCounting)) {
     FfluePageScaffold(
         stateKey = "device_about",
         title = stringResource(R.string.public_settings_about),
         onBack = onBack,
-        onBackAreaDrag = onBackAreaDrag,
+        swipeBackEnabled = !resetCounting,
+        onBackAreaDrag = if (resetCounting) null else onBackAreaDrag,
     ) {
         AboutGroup.entries.forEach { group ->
             item(key = "about_${group.name}") {
@@ -166,6 +149,27 @@ internal fun DeviceAboutPage(
         }
         extra?.invoke(this)
     }
+    }
+}
+
+/**
+ * [enabled] 时吞掉页面上的滑动（R17 重置计数中）：一旦移动超过触摸容差，这一手势的所有事件都在
+ * Initial 阶段消费掉，列表不滚动、右滑返回不触发、按钮也不会当成点击。没超过容差的点击照常交给按钮。
+ */
+internal fun Modifier.swallowSwipes(enabled: Boolean): Modifier = if (!enabled) this else composed {
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var swiping = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!swiping && (change.position - down.position).getDistance() > touchSlop) swiping = true
+                if (swiping) event.changes.forEach { it.consume() }
+                if (!change.pressed) break
+            }
+        }
     }
 }
 
