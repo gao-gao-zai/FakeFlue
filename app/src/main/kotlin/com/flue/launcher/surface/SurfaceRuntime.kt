@@ -297,7 +297,8 @@ class SurfaceRuntime private constructor(private val app: Application) {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF) {
                 onInterrupted()
-                systemControl.endHandoff()
+                // 从完整应用列表打开的应用仍在前台，熄屏不收回它的放行，直到回到本应用。
+                systemControl.endHandoff(com.flue.launcher.surface.system.HandoffKind.DEVICE_PAGE)
                 desktopLock.onScreenOff()
             }
         }

@@ -5,6 +5,7 @@ import com.flue.launcher.surface.system.CallState
 import com.flue.launcher.surface.system.CallStateParser
 import com.flue.launcher.surface.system.GuardConnection
 import com.flue.launcher.surface.system.GuardProtocol
+import com.flue.launcher.surface.system.HandoffKind
 import com.flue.launcher.surface.system.HandoffTracker
 import com.flue.launcher.surface.system.NavFacts
 import com.flue.launcher.surface.system.NavGuardStatus
@@ -83,6 +84,40 @@ class SystemControlTest {
         assertTrue(tracker.end())
         assertFalse(tracker.active)
         assertFalse(tracker.end())
+    }
+
+    // ---- 完整应用列表打开的应用（2026-11-30 用户要求）----
+
+    @Test
+    fun drawerAppReleaseSurvivesScreenOffUntilBackInFflue() {
+        val tracker = HandoffTracker()
+        tracker.begin(HandoffKind.DRAWER_APP)
+        // 熄屏只收回设备系统页的放行；打开的应用还在前台，继续放行。
+        assertFalse(tracker.end(HandoffKind.DEVICE_PAGE))
+        assertTrue(tracker.active)
+        // 回到本应用任一页面（或模式改变）：全部结束。
+        assertTrue(tracker.end())
+        assertFalse(tracker.active)
+    }
+
+    @Test
+    fun deviceAndDrawerReleasesEndIndependently() {
+        val tracker = HandoffTracker()
+        tracker.begin(HandoffKind.DEVICE_PAGE)
+        tracker.begin(HandoffKind.DRAWER_APP)
+        // 还有一类在放行时不算结束，限制不会提前恢复。
+        assertFalse(tracker.end(HandoffKind.DEVICE_PAGE))
+        assertTrue(tracker.active)
+        assertTrue(tracker.end(HandoffKind.DRAWER_APP))
+        assertFalse(tracker.active)
+    }
+
+    @Test
+    fun failedDrawerLaunchEndsItsRelease() {
+        val tracker = HandoffTracker()
+        tracker.begin(HandoffKind.DRAWER_APP)
+        assertTrue(tracker.end(HandoffKind.DRAWER_APP))
+        assertFalse(tracker.active)
     }
 
     // ---- 恢复预算（R30）----

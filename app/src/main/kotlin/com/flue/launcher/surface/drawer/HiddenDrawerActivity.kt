@@ -55,6 +55,7 @@ import com.flue.launcher.surface.apps.HanLatin
 import com.flue.launcher.surface.apps.HiddenDrawerCatalog
 import com.flue.launcher.surface.apps.PublicAppCandidate
 import com.flue.launcher.surface.mode.ConfigScope
+import com.flue.launcher.surface.system.HandoffKind
 import com.flue.launcher.surface.ui.FfluePageScaffold
 import com.flue.launcher.ui.style.FlueTextField
 import com.flue.launcher.ui.theme.LauncherTheme
@@ -114,9 +115,12 @@ class HiddenDrawerActivity : FlueComponentActivity() {
                         apps = apps,
                         onBack = ::finishToFace,
                         onLaunch = { app ->
+                            // 打开的应用（不论是否隐藏）在前台时放行下拉和多任务，回到本应用后恢复。
+                            runtime.systemControl.beginHandoff(HandoffKind.DRAWER_APP)
                             if (repository.launchApp(app)) {
                                 finish()
                             } else {
+                                runtime.systemControl.endHandoff(HandoffKind.DRAWER_APP)
                                 Toast.makeText(this, R.string.surface_hidden_drawer_launch_failed, Toast.LENGTH_SHORT)
                                     .show()
                             }

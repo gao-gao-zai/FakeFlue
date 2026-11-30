@@ -96,16 +96,19 @@ class SystemControl(
         }
     }
 
-    /** 打开四类设备系统页之前调用（R27）。 */
-    fun beginHandoff() {
+    /** 打开四类设备系统页（R27）或从完整应用列表打开应用之前调用。 */
+    fun beginHandoff(kind: HandoffKind = HandoffKind.DEVICE_PAGE) {
         if (controller.mode.value != SurfaceMode.DISGUISE) return
-        handoff.begin()
+        handoff.begin(kind)
         _handoffActive.value = true
     }
 
-    /** 本应用页面回到前台、熄屏、模式改变、系统页没打开时调用。 */
-    fun endHandoff() {
-        if (handoff.end()) _handoffActive.value = false
+    /**
+     * 本应用页面回到前台、模式改变时结束全部放行；熄屏只结束设备系统页的放行；
+     * 系统页或应用没打开时结束对应那一类。
+     */
+    fun endHandoff(kind: HandoffKind? = null) {
+        if (handoff.end(kind)) _handoffActive.value = false
     }
 
     /** 完整设置里的“重新连接”。 */
