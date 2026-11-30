@@ -20,7 +20,7 @@ data class NavFacts(
     val mode: SurfaceMode,
     /** 通话或响铃；无法确认时按通话处理，不冒险。 */
     val inCall: Boolean,
-    /** 四类设备系统页的临时放行（R27）。 */
+    /** 设备系统页（R27）或从完整应用列表打开的应用的临时放行。 */
     val handoff: Boolean,
 )
 
@@ -32,10 +32,12 @@ data class NavFacts(
  * | 伪装桌面、自有设置和工具 | 限制 |
  * | 伪装中的普通第三方应用、输入法、普通权限窗口 | 限制 |
  * | 临时完整设置 | 限制 |
+ * | 从完整应用列表打开的应用（隐藏或公开） | 临时放行，回到本应用后恢复 |
  * | 通话、必要系统设置交接 | 临时放行，结束后恢复 |
  * | 完整桌面、外部桌面 | 不限制 |
  *
  * 前三行都在伪装模式里，前台是谁不影响结果，所以不需要跟踪第三方应用是否在前台。
+ * 完整应用列表的放行也不跟踪前台应用：本应用任一页面回到前台就结束（见 [HandoffTracker]）。
  */
 object NavPolicy {
     fun decide(facts: NavFacts): NavRestriction = when {
@@ -82,24 +84,38 @@ object StatusBarFlags {
         actual.first and wanted.first == wanted.first && actual.second and wanted.second == wanted.second
 }
 
+/** 临时放行的来源。 */
+enum class HandoffKind {
+    /** 四类设备系统页（R27）：熄屏也结束。 */
+    DEVICE_PAGE,
+
+    /** 从完整应用列表（隐藏抽屉）打开的应用，不论是否隐藏：熄屏不结束，直到回到本应用。 */
+    DRAWER_APP,
+}
+
 /**
- * 四类设备系统页的临时放行（R27）。
+ * 临时放行（R27、R29）。
  *
- * 开始于打开系统页之前；本应用任一页面回到前台（Back 回原页面或 Home 回桌面）、熄屏、
- * 模式改变时结束。不依赖系统页或浮层的回调，进程重建后自然没有放行。
+ * 开始于打开系统页或应用之前；本应用任一页面回到前台（Back 回原页面或 Home 回桌面）、
+ * 模式改变时全部结束，熄屏只结束设备系统页的放行。不依赖系统页、浮层或第三方应用的回调，
+ * 进程重建后自然没有放行。
  */
 class HandoffTracker {
-    var active: Boolean = false
-        private set
+    private val kinds = mutableSetOf<HandoffKind>()
 
-    fun begin() {
-        active = true
+    val active: Boolean get() = kinds.isNotEmpty()
+
+    fun begin(kind: HandoffKind = HandoffKind.DEVICE_PAGE) {
+        kinds += kind
     }
 
-    /** @return 这次调用是否结束了一次放行。 */
-    fun end(): Boolean {
+    /**
+     * @param kind 只结束这一类；null 结束全部。
+     * @return 这次调用后是否从放行变成了不放行。
+     */
+    fun end(kind: HandoffKind? = null): Boolean {
         val was = active
-        active = false
-        return was
+        if (kind == null) kinds.clear() else kinds -= kind
+        return was && !active
     }
 }
