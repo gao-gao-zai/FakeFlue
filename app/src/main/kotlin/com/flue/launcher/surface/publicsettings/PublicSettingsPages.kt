@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flue.launcher.R
-import com.flue.launcher.surface.SurfaceRuntime
 import com.flue.launcher.surface.ui.FfluePageScaffold
 import com.flue.launcher.surface.ui.rememberResumeTick
 import com.flue.launcher.ui.settings.agent.AgentSettingsEntry
@@ -59,25 +58,23 @@ internal fun Context.openSystemSettings(actions: List<String>): Boolean {
     return false
 }
 
-/** 伪装公开的“设置”（R26）。 */
+/**
+ * 伪装公开的“设置”（R26）。
+ *
+ * @param onOpenItem 教程预览接管点击，只打开内部只读页（R27）；为 null 时按路由打开内置页或系统子页。
+ */
 @Composable
-internal fun PublicSettingsListPage(onBack: () -> Unit, onOpenAbout: () -> Unit) {
+internal fun PublicSettingsListPage(
+    onBack: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenItem: ((PublicSettingsItem) -> Unit)? = null,
+) {
     val context = LocalContext.current
     fun open(item: PublicSettingsItem) {
-        if (item == PublicSettingsItem.ABOUT) {
-            onOpenAbout()
-            return
-        }
-        val target = item.devicePage?.let { DeviceRouter.route(null, DeviceRouter.builtInAvailable(it)) }
-            ?: DeviceRouteChoice.SYSTEM
-        // 内置设备页尚不存在，target 目前总是 SYSTEM。
-        if (target != DeviceRouteChoice.SYSTEM) return
-        // 四类设备页临时放行导航限制；回到本应用任一页面即结束（R27、R29）。
-        val control = SurfaceRuntime.get(context).systemControl
-        if (item.devicePage != null) control.beginHandoff()
-        if (!context.openSystemSettings(item.systemActions)) {
-            control.endHandoff()
-            Toast.makeText(context, R.string.public_settings_open_failed, Toast.LENGTH_SHORT).show()
+        when {
+            item == PublicSettingsItem.ABOUT -> onOpenAbout()
+            onOpenItem != null -> onOpenItem(item)
+            else -> PublicSettingsNavigator.open(context, item)
         }
     }
     FfluePageScaffold(

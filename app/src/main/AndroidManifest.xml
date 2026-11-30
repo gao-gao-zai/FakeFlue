@@ -227,6 +227,14 @@
             android:theme="@style/Theme.WatchLauncher"
             android:screenOrientation="portrait" />
 
+        <!-- R26/R27 公开设置与控制中心打开的 FFlue 内置设置页（网络、蓝牙、显示、声音等）。只由本应用启动，不导出。 -->
+        <activity
+            android:name="com.flue.launcher.surface.device.DeviceSettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.WatchLauncher"
+            android:screenOrientation="portrait" />
+
         <!-- R10/R14 隐藏完整抽屉：只由本应用在验证或管理会话后打开，不导出。 -->
         <activity
             android:name="com.flue.launcher.surface.drawer.HiddenDrawerActivity"

@@ -20,7 +20,15 @@ object PublicAppRules {
      */
     fun isPublic(componentKey: String, packageName: String, builtIn: Boolean, whitelist: Set<String>): Boolean =
         builtIn || com.flue.launcher.surface.tools.SurfaceToolCatalog.isToolComponentKey(componentKey) ||
-            componentKey in whitelist || packageName in whitelist
+            (!isSystemSettings(packageName) && (componentKey in whitelist || packageName in whitelist))
+
+    /**
+     * 系统设置应用不能成为公开应用：从它可以走到完整系统设置、全部应用和安全设置（R26）。
+     * 旧白名单里已经选过的也一并不再公开。
+     */
+    val SYSTEM_SETTINGS_PACKAGES: Set<String> = setOf("com.android.settings")
+
+    fun isSystemSettings(packageName: String?): Boolean = packageName in SYSTEM_SETTINGS_PACKAGES
 
     /**
      * 按包名判断是否允许展示或启动（通知、表盘点击动作等只知道包名的入口）。
@@ -30,6 +38,7 @@ object PublicAppRules {
         if (whitelist == null) return true
         if (packageName.isNullOrBlank()) return false
         if (packageName == ownPackage) return true
+        if (isSystemSettings(packageName)) return false
         return whitelist.any { it == packageName || it.startsWith("$packageName/") }
     }
 }

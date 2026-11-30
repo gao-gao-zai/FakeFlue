@@ -11,7 +11,6 @@ import com.flue.launcher.surface.publicsettings.DeviceRouteChoice
 import com.flue.launcher.surface.publicsettings.DeviceRouter
 import com.flue.launcher.surface.publicsettings.PublicSettingsItem
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -41,18 +40,18 @@ class PublicSettingsTest {
         )
         assertEquals(DevicePage.entries.toSet(), PublicSettingsItem.entries.mapNotNull { it.devicePage }.toSet())
         assertTrue(PublicSettingsItem.ABOUT.systemActions.isEmpty())
-        PublicSettingsItem.entries.filter { it != PublicSettingsItem.ABOUT }.forEach {
-            assertTrue("${it.name} 必须能打开系统页", it.systemActions.isNotEmpty())
+        // 只有四类设备页保留单个系统子页作为“选系统”或缺少能力时的去处；其余都只有内置页。
+        PublicSettingsItem.entries.forEach {
+            assertEquals(it.name, it.devicePage != null, it.systemActions.isNotEmpty())
+            assertEquals(it.name, it != PublicSettingsItem.ABOUT, it.builtIn != null)
         }
     }
 
     @Test
-    fun deviceRouteDefaultsToSystemAndNeedsKnownBuiltIn() {
-        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(null, builtInAvailable = true))
-        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(DeviceRouteChoice.SYSTEM, builtInAvailable = true))
-        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(DeviceRouteChoice.FFLUE, builtInAvailable = false))
-        assertEquals(DeviceRouteChoice.FFLUE, DeviceRouter.route(DeviceRouteChoice.FFLUE, builtInAvailable = true))
-        DevicePage.entries.forEach { assertFalse(DeviceRouter.builtInAvailable(it)) }
+    fun deviceRouteOpensSystemOnlyWhenExplicitlyChosen() {
+        assertEquals(DeviceRouteChoice.FFLUE, DeviceRouter.route(null))
+        assertEquals(DeviceRouteChoice.FFLUE, DeviceRouter.route(DeviceRouteChoice.FFLUE))
+        assertEquals(DeviceRouteChoice.SYSTEM, DeviceRouter.route(DeviceRouteChoice.SYSTEM))
     }
 
     @Test

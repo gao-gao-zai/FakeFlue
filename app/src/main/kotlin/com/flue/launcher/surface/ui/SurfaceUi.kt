@@ -60,12 +60,14 @@ internal fun Context.reportModeSwitch(result: ModeSwitchResult, target: SurfaceM
     if (message != null) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 }
 
-/** 打开系统默认桌面设置；没有该页面时退回默认应用设置，再退回系统设置。 */
+/**
+ * 打开系统默认桌面设置；没有该页面时退回默认应用设置。不退回系统设置首页：
+ * 伪装模式的管理流程也会走到这里，首页能走到全部系统设置（R26）。
+ */
 internal fun Context.openDefaultHomeSettings() {
     val candidates = listOf(
         Intent(Settings.ACTION_HOME_SETTINGS),
         Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
-        Intent(Settings.ACTION_SETTINGS),
     )
     for (intent in candidates) {
         try {
