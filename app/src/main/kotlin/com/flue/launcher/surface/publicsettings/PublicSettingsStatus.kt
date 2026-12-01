@@ -41,6 +41,7 @@ fun PublicSettingsItem.icon(): ImageVector = when (this) {
 class PublicSettingsStatus(
     private val wifiOn: Boolean,
     private val ssid: String?,
+    private val wifiConnected: Boolean,
     private val bluetoothOn: Boolean?,
     private val brightnessPercent: Int?,
     private val ringerMode: Int?,
@@ -50,6 +51,7 @@ class PublicSettingsStatus(
         PublicSettingsItem.NETWORK -> when {
             !wifiOn -> context.getString(R.string.device_state_off)
             ssid != null -> ssid
+            wifiConnected -> context.getString(R.string.device_wifi_connected)
             else -> context.getString(R.string.device_wifi_not_connected)
         }
         PublicSettingsItem.BLUETOOTH -> bluetoothOn?.let { context.getString(if (it) R.string.device_state_on else R.string.device_state_off) }
@@ -71,6 +73,7 @@ class PublicSettingsStatus(
             return PublicSettingsStatus(
                 wifiOn = wifiOn,
                 ssid = if (wifiOn) DeviceControls.connectedSsidPublic(context) else null,
+                wifiConnected = wifiOn && DeviceControls.wifiConnected(context),
                 bluetoothOn = runCatching {
                     context.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.isEnabled
                 }.getOrNull(),

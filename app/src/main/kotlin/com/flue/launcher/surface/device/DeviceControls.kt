@@ -5,6 +5,8 @@ import android.app.NotificationManager
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
@@ -84,6 +86,13 @@ object DeviceControls {
 
     /** 没有 Root 时的当前网络名：公开 API，需要位置权限，读不到返回 null。 */
     @Suppress("DEPRECATION")
+    /** 是否连着 Wi-Fi（公开 API，不需要位置权限；名称读不到时列表显示“已连接”）。 */
+    fun wifiConnected(context: Context): Boolean = runCatching {
+        val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java) ?: return false
+        @Suppress("DEPRECATION")
+        cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
+    }.getOrDefault(false)
+
     fun connectedSsidPublic(context: Context): String? = runCatching {
         context.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid
     }.getOrNull()?.removeSurrounding("\"")?.takeIf { it.isNotBlank() && it != WifiManager.UNKNOWN_SSID }
