@@ -94,7 +94,20 @@ class SurfaceStateStore(private val prefs: SharedPreferences) : SurfaceStateStor
     fun setDeviceRoute(page: String, choice: String): Boolean =
         prefs.edit().putString(KEY_DEVICE_ROUTE_PREFIX + page, choice).commit()
 
+    /** 伪装公开设置每页的管理选项（R26–R28）：是否显示、做不到的项目怎么显示。没有记录时为 null。 */
+    fun publicPageVisible(item: String): Boolean = prefs.getBoolean(KEY_PUBLIC_PAGE_VISIBLE_PREFIX + item, true)
+
+    fun setPublicPageVisible(item: String, visible: Boolean): Boolean =
+        prefs.edit().putBoolean(KEY_PUBLIC_PAGE_VISIBLE_PREFIX + item, visible).commit()
+
+    fun publicPageFallback(item: String): String? = prefs.getString(KEY_PUBLIC_PAGE_FALLBACK_PREFIX + item, null)
+
+    fun setPublicPageFallback(item: String, policy: String): Boolean =
+        prefs.edit().putString(KEY_PUBLIC_PAGE_FALLBACK_PREFIX + item, policy).commit()
+
     companion object {
+        const val KEY_PUBLIC_PAGE_VISIBLE_PREFIX = "public_page_visible_"
+        const val KEY_PUBLIC_PAGE_FALLBACK_PREFIX = "public_page_fallback_"
         const val KEY_DEVICE_ROUTE_PREFIX = "device_route_"
         const val FILE_NAME = "fflue_surface_state"
         const val KEY_DISGUISE_SETUP_STEPS = "disguise_setup_steps"

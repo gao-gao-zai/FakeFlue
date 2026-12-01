@@ -1,6 +1,7 @@
 package com.flue.launcher.surface.device
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.provider.Settings
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.flue.launcher.R
+import com.flue.launcher.surface.publicsettings.ControlState
 import com.flue.launcher.surface.ui.FfluePageScaffold
 import com.flue.launcher.surface.ui.rememberResumeTick
 import com.flue.launcher.ui.settings.agent.AgentSettingsEntry
@@ -33,7 +35,7 @@ internal val SCREEN_TIMEOUTS = listOf(15_000, 30_000, 60_000, 120_000, 300_000, 
 internal fun Context.durationLabel(ms: Int): String =
     if (ms < 60_000) getString(R.string.device_seconds, ms / 1000) else getString(R.string.device_minutes, ms / 60_000)
 
-/** 显示（R27）：亮度、自动亮度、屏幕超时。写系统设置靠“修改系统设置”或已确认的 Root。 */
+/** 显示（R27）：亮度、自动亮度、屏幕超时。写系统设置靠“修改系统设置”或已确认的 Root；都没有时按退路显示。 */
 @Composable
 internal fun DisplayPage(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -60,45 +62,46 @@ internal fun DisplayPage(onBack: () -> Unit) {
         }
     }
 
+    val displaySystem = remember { Intent(Settings.ACTION_DISPLAY_SETTINGS) }
+    val state = controlState(available = canWrite, system = displaySystem)
+    val timeoutLabel = context.durationLabel(timeout)
+    val brightnessRows = buildList {
+        add(
+            sliderRow(
+                state = state,
+                title = stringResource(R.string.device_brightness),
+                value = brightness,
+                valueRange = 1f..255f,
+                valueText = "${(brightness / 255f * 100).roundToInt()}%",
+                system = displaySystem,
+                onValueChange = { brightness = it },
+                onFinished = { put(Settings.System.SCREEN_BRIGHTNESS, brightness.roundToInt()) },
+            ),
+        )
+        if (hasLightSensor) {
+            add(
+                toggleRow(
+                    state = state,
+                    title = stringResource(R.string.device_auto_brightness),
+                    checked = auto,
+                    system = displaySystem,
+                    onToggle = { on ->
+                        put(
+                            Settings.System.SCREEN_BRIGHTNESS_MODE,
+                            if (on) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+                        )
+                    },
+                ),
+            )
+        }
+    }
+    val timeoutRows = listOf(
+        entryRow(state, stringResource(R.string.device_screen_timeout), timeoutLabel, onClick = { picking = true }, system = displaySystem),
+    )
+
     FfluePageScaffold(stateKey = "device_display", title = stringResource(R.string.public_settings_display), onBack = onBack) {
-        item(key = "brightness") {
-            AgentSettingsGroup {
-                DeviceSlider(
-                    title = stringResource(R.string.device_brightness),
-                    value = brightness,
-                    valueRange = 1f..255f,
-                    valueText = "${(brightness / 255f * 100).roundToInt()}%",
-                    enabled = canWrite,
-                    onValueChange = { brightness = it },
-                    onFinished = { put(Settings.System.SCREEN_BRIGHTNESS, brightness.roundToInt()) },
-                )
-                if (hasLightSensor) {
-                    DeviceToggle(
-                        title = stringResource(R.string.device_auto_brightness),
-                        checked = auto,
-                        enabled = canWrite,
-                        onToggle = { on ->
-                            put(
-                                Settings.System.SCREEN_BRIGHTNESS_MODE,
-                                if (on) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
-                            )
-                        },
-                        last = true,
-                    )
-                }
-            }
-        }
-        item(key = "timeout") {
-            AgentSettingsGroup {
-                AgentSettingsEntry(
-                    title = stringResource(R.string.device_screen_timeout),
-                    subtitle = context.durationLabel(timeout),
-                    enabled = canWrite,
-                    onClick = if (canWrite && !LocalDeviceReadOnly.current) ({ picking = true }) else null,
-                    last = true,
-                )
-            }
-        }
+        policyGroup("brightness", null, brightnessRows)
+        policyGroup("timeout", null, timeoutRows)
     }
 
     if (picking) {
@@ -193,59 +196,65 @@ internal fun SoundPage(onBack: () -> Unit) {
         tick++
     }
 
+    val soundSystem = remember { Intent(Settings.ACTION_SOUND_SETTINGS) }
+    val hapticState = controlState(available = canWrite, system = soundSystem)
+    val ringerRows = listOf(
+        toggleRow(
+            state = ControlState.ACTIVE,
+            title = stringResource(R.string.device_ringer_vibrate),
+            checked = ringer == AudioManager.RINGER_MODE_VIBRATE,
+            onToggle = { on -> setRinger(if (on) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL) },
+        ),
+        toggleRow(
+            state = hapticState,
+            title = stringResource(R.string.device_touch_vibration),
+            checked = haptic,
+            system = soundSystem,
+            onToggle = { on ->
+                scope.launch {
+                    if (!DeviceControls.putSystemInt(context, HAPTIC_FEEDBACK_KEY, if (on) 1 else 0)) {
+                        context.toastFailed()
+                    }
+                    tick++
+                }
+            },
+        ),
+    )
+    val ringerTitle = stringResource(R.string.device_ringer_group)
+    val dndRows = dndRows(tick + resume) { tick++ }
+
     FfluePageScaffold(stateKey = "device_sound", title = stringResource(R.string.public_settings_sound), onBack = onBack) {
         item(key = "volumes") {
             AgentSettingsGroup(stringResource(R.string.device_volume_group)) {
                 VOLUME_STREAMS.forEach { VolumeSlider(audio, it.stream, it.labelRes, tick + resume) { tick++ } }
             }
         }
-        item(key = "ringer") {
-            AgentSettingsGroup(stringResource(R.string.device_ringer_group)) {
-                DeviceToggle(
-                    title = stringResource(R.string.device_ringer_vibrate),
-                    checked = ringer == AudioManager.RINGER_MODE_VIBRATE,
-                    onToggle = { on -> setRinger(if (on) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL) },
-                )
-                DeviceToggle(
-                    title = stringResource(R.string.device_touch_vibration),
-                    checked = haptic,
-                    enabled = canWrite,
-                    onToggle = { on ->
-                        scope.launch {
-                            if (!DeviceControls.putSystemInt(context, HAPTIC_FEEDBACK_KEY, if (on) 1 else 0)) {
-                                context.toastFailed()
-                            }
-                            tick++
-                        }
-                    },
-                    last = true,
-                )
-            }
-        }
-        item(key = "dnd") { DndGroup(tick + resume) { tick++ } }
+        policyGroup("ringer", ringerTitle, ringerRows)
+        policyGroup("dnd", null, dndRows)
     }
 }
 
-/** 勿扰开关：有勿扰权限用公开 API，否则用已确认的 Root；都没有只显示状态。 */
+/** 勿扰开关：有勿扰权限用公开 API，否则用已确认的 Root；都没有时按这一页的退路显示。 */
 @Composable
-internal fun DndGroup(tick: Int, onChanged: () -> Unit) {
+internal fun dndRows(tick: Int, onChanged: () -> Unit): List<PolicyRow> {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val on = remember(tick) { DeviceControls.dndOn(context) }
     val canSet = remember(tick) { DeviceControls.canSetDnd(context) }
-    AgentSettingsGroup {
-        DeviceToggle(
+    val system = remember { Intent("android.settings.ZEN_MODE_SETTINGS") }
+    return listOf(
+        toggleRow(
+            state = controlState(available = canSet, system = system),
             title = stringResource(R.string.device_dnd),
             subtitle = stringResource(R.string.device_dnd_sub),
             checked = on,
-            enabled = canSet,
+            system = system,
             onToggle = { next ->
                 scope.launch {
                     if (!DeviceControls.setDnd(context, next)) context.toastFailed()
                     onChanged()
                 }
             },
-            last = true,
-        )
-    }
+        ),
+    )
 }

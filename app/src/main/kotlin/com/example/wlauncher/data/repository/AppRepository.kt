@@ -284,6 +284,16 @@ class AppRepository(private val context: Context) {
     }
 
     private fun withPublicOverride(app: AppInfo): AppInfo {
+        // 伪装模式（有白名单）里内置设置入口叫“设置”，不叫“桌面设置”（R26）。
+        val base = if (app.isBuiltInSettingsEntry && publicWhitelist != null) {
+            app.copy(label = context.getString(R.string.public_settings_title))
+        } else {
+            app
+        }
+        return applyOverride(base)
+    }
+
+    private fun applyOverride(app: AppInfo): AppInfo {
         val override = publicOverrides[app.componentKey] ?: return app
         val icon = override.iconFile?.let(::overrideIconSet)
         return app.copy(

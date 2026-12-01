@@ -15,7 +15,6 @@
     <string name="device_wifi_secured">加密</string>
     <string name="device_wifi_open">开放</string>
     <string name="device_wifi_unsupported">不支持在手表上连接</string>
-    <string name="device_wifi_signal">信号 %1$d/4</string>
     <string name="device_wifi_scan">刷新</string>
     <string name="device_wifi_scanning">正在搜索…</string>
     <string name="device_wifi_connect">连接</string>
@@ -26,7 +25,6 @@
     <string name="device_mobile_data">移动数据</string>
     <string name="device_airplane">飞行模式</string>
     <string name="device_bt_paired">已配对的设备</string>
-    <string name="device_bt_none">没有已配对的设备</string>
     <string name="device_bt_connected">已连接</string>
     <string name="device_bt_not_connected">未连接</string>
     <string name="device_bt_available">可用设备</string>
@@ -49,7 +47,6 @@
     <string name="device_dnd">勿扰</string>
     <string name="device_dnd_sub">只允许重要的提醒</string>
     <string name="device_notifications_apps">应用通知</string>
-    <string name="device_apps_none">没有应用</string>
     <string name="device_app_version">版本 %1$s</string>
     <string name="device_app_force_stop">强行停止</string>
     <string name="device_battery_saver">省电模式</string>
@@ -65,7 +62,24 @@
     <string name="device_shutdown">关机</string>
     <string name="device_reboot_confirm">确定重启手表吗？</string>
     <string name="device_shutdown_confirm">确定关闭手表吗？</string>
-    <string name="device_route_group">公开设置的设备页</string>
     <string name="device_route_fflue">使用 FFlue 页面</string>
     <string name="device_route_system">打开系统设置子页</string>
+    <string name="device_state_on">已开启</string>
+    <string name="device_state_off">已关闭</string>
+    <string name="device_wifi_not_connected">未连接</string>
+    <string name="device_bt_unknown">未知设备</string>
+    <string name="device_app_system">系统应用</string>
+    <string name="public_settings_status_brightness">亮度 %1$d%%</string>
+    <string name="public_settings_status_ring">响铃</string>
+    <string name="public_settings_status_silent">静音</string>
+    <string name="public_page_config_group">公开设置页面</string>
+    <string name="public_page_config_hidden">已隐藏</string>
+    <string name="public_page_config_always">始终显示</string>
+    <string name="public_page_visible">在“设置”中显示</string>
+    <string name="public_page_open_with">打开方式</string>
+    <string name="public_page_fallback">无法操作的项目</string>
+    <string name="public_page_fallback_hide">隐藏</string>
+    <string name="public_page_fallback_read_only">只显示状态</string>
+    <string name="public_page_fallback_system">打开系统设置子页</string>
+    <string name="public_page_system_warning">系统子页右上角有“搜索设置”，能搜到任意系统设置。</string>
 </resources>

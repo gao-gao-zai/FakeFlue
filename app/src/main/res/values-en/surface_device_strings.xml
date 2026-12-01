@@ -15,7 +15,6 @@
     <string name="device_wifi_secured">Secured</string>
     <string name="device_wifi_open">Open</string>
     <string name="device_wifi_unsupported">Can\'t connect on the watch</string>
-    <string name="device_wifi_signal">Signal %1$d/4</string>
     <string name="device_wifi_scan">Refresh</string>
     <string name="device_wifi_scanning">Searching…</string>
     <string name="device_wifi_connect">Connect</string>
@@ -26,7 +25,6 @@
     <string name="device_mobile_data">Mobile data</string>
     <string name="device_airplane">Airplane mode</string>
     <string name="device_bt_paired">Paired devices</string>
-    <string name="device_bt_none">No paired devices</string>
     <string name="device_bt_connected">Connected</string>
     <string name="device_bt_not_connected">Not connected</string>
     <string name="device_bt_available">Available devices</string>
@@ -49,7 +47,6 @@
     <string name="device_dnd">Do Not Disturb</string>
     <string name="device_dnd_sub">Only important alerts</string>
     <string name="device_notifications_apps">App notifications</string>
-    <string name="device_apps_none">No apps</string>
     <string name="device_app_version">Version %1$s</string>
     <string name="device_app_force_stop">Force stop</string>
     <string name="device_battery_saver">Battery saver</string>
@@ -65,7 +62,24 @@
     <string name="device_shutdown">Power off</string>
     <string name="device_reboot_confirm">Restart the watch?</string>
     <string name="device_shutdown_confirm">Power off the watch?</string>
-    <string name="device_route_group">Device pages in public settings</string>
     <string name="device_route_fflue">Uses FFlue page</string>
     <string name="device_route_system">Opens system settings page</string>
+    <string name="device_state_on">On</string>
+    <string name="device_state_off">Off</string>
+    <string name="device_wifi_not_connected">Not connected</string>
+    <string name="device_bt_unknown">Unknown device</string>
+    <string name="device_app_system">System app</string>
+    <string name="public_settings_status_brightness">Brightness %1$d%%</string>
+    <string name="public_settings_status_ring">Ring</string>
+    <string name="public_settings_status_silent">Silent</string>
+    <string name="public_page_config_group">Public settings pages</string>
+    <string name="public_page_config_hidden">Hidden</string>
+    <string name="public_page_config_always">Always shown</string>
+    <string name="public_page_visible">Show in Settings</string>
+    <string name="public_page_open_with">Open with</string>
+    <string name="public_page_fallback">Items that can\'t be done</string>
+    <string name="public_page_fallback_hide">Hide</string>
+    <string name="public_page_fallback_read_only">Show status only</string>
+    <string name="public_page_fallback_system">Open system subpage</string>
+    <string name="public_page_system_warning">System pages have a “Search settings” button that can reach any system setting.</string>
 </resources>

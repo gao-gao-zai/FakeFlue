@@ -15,7 +15,6 @@
     <string name="device_wifi_secured">保護</string>
     <string name="device_wifi_open">オープン</string>
     <string name="device_wifi_unsupported">ウォッチでは接続できません</string>
-    <string name="device_wifi_signal">信号 %1$d/4</string>
     <string name="device_wifi_scan">更新</string>
     <string name="device_wifi_scanning">検索中…</string>
     <string name="device_wifi_connect">接続</string>
@@ -26,7 +25,6 @@
     <string name="device_mobile_data">モバイルデータ</string>
     <string name="device_airplane">機内モード</string>
     <string name="device_bt_paired">ペアリング済みのデバイス</string>
-    <string name="device_bt_none">ペアリング済みのデバイスはありません</string>
     <string name="device_bt_connected">接続済み</string>
     <string name="device_bt_not_connected">未接続</string>
     <string name="device_bt_available">使用可能なデバイス</string>
@@ -49,7 +47,6 @@
     <string name="device_dnd">サイレントモード</string>
     <string name="device_dnd_sub">重要な通知のみ</string>
     <string name="device_notifications_apps">アプリの通知</string>
-    <string name="device_apps_none">アプリはありません</string>
     <string name="device_app_version">バージョン %1$s</string>
     <string name="device_app_force_stop">強制停止</string>
     <string name="device_battery_saver">バッテリーセーバー</string>
@@ -65,7 +62,24 @@
     <string name="device_shutdown">電源を切る</string>
     <string name="device_reboot_confirm">ウォッチを再起動しますか？</string>
     <string name="device_shutdown_confirm">ウォッチの電源を切りますか？</string>
-    <string name="device_route_group">公開設定のデバイスページ</string>
     <string name="device_route_fflue">FFlue のページを使用</string>
     <string name="device_route_system">システム設定のページを開く</string>
+    <string name="device_state_on">オン</string>
+    <string name="device_state_off">オフ</string>
+    <string name="device_wifi_not_connected">未接続</string>
+    <string name="device_bt_unknown">不明なデバイス</string>
+    <string name="device_app_system">システムアプリ</string>
+    <string name="public_settings_status_brightness">明るさ %1$d%%</string>
+    <string name="public_settings_status_ring">着信音</string>
+    <string name="public_settings_status_silent">サイレント</string>
+    <string name="public_page_config_group">公開設定のページ</string>
+    <string name="public_page_config_hidden">非表示</string>
+    <string name="public_page_config_always">常に表示</string>
+    <string name="public_page_visible">「設定」に表示</string>
+    <string name="public_page_open_with">開き方</string>
+    <string name="public_page_fallback">操作できない項目</string>
+    <string name="public_page_fallback_hide">非表示</string>
+    <string name="public_page_fallback_read_only">状態のみ表示</string>
+    <string name="public_page_fallback_system">システム設定のサブページを開く</string>
+    <string name="public_page_system_warning">システムのページには「設定を検索」があり、任意のシステム設定に到達できます。</string>
 </resources>

@@ -18,6 +18,33 @@ object PublicSettingsNavigator {
     fun setChoice(context: Context, page: DevicePage, choice: DeviceRouteChoice): Boolean =
         SurfaceRuntime.get(context).stateStore.setDeviceRoute(page.name, choice.name)
 
+    fun config(context: Context, item: PublicSettingsItem): PublicPageConfig {
+        val store = SurfaceRuntime.get(context).stateStore
+        return PublicPageRules.normalize(
+            item,
+            PublicPageConfig(
+                visible = store.publicPageVisible(item.name),
+                fallback = UnavailablePolicy.fromStored(store.publicPageFallback(item.name)) ?: UnavailablePolicy.HIDE,
+            ),
+        )
+    }
+
+    fun setVisible(context: Context, item: PublicSettingsItem, visible: Boolean): Boolean =
+        PublicPageRules.canHide(item) && SurfaceRuntime.get(context).stateStore.setPublicPageVisible(item.name, visible)
+
+    fun setFallback(context: Context, item: PublicSettingsItem, policy: UnavailablePolicy): Boolean =
+        SurfaceRuntime.get(context).stateStore.setPublicPageFallback(item.name, policy.name)
+
+    /** 列表里显示的页：管理中没关掉、当前能力和选项下有内容的。只读已知能力，不探测。 */
+    fun visibleItems(context: Context): List<PublicSettingsItem> {
+        val caps = com.flue.launcher.surface.device.DeviceControls.capabilities(context)
+        val dnd = com.flue.launcher.surface.device.DeviceControls.canSetDnd(context)
+        return PublicPageRules.visibleItems(
+            config = { config(context, it) },
+            hasContent = { item, c -> PublicPageRules.hasContent(item, caps, c.fallback, dnd) },
+        )
+    }
+
     fun route(context: Context, item: PublicSettingsItem): PublicRoute =
         PublicSettingsRouter.route(item, item.devicePage?.let { choice(context, it) })
 
