@@ -22,10 +22,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.flue.launcher.R
+import com.flue.launcher.surface.publicsettings.ControlState
 import com.flue.launcher.surface.ui.FfluePageScaffold
 import com.flue.launcher.surface.ui.rememberResumeTick
 import com.flue.launcher.ui.settings.agent.AgentSettingsEntry
-import com.flue.launcher.ui.settings.agent.AgentSettingsGroup
 import com.flue.launcher.ui.style.FlueAlertDialog
 import kotlinx.coroutines.launch
 
@@ -85,7 +85,8 @@ internal object BluetoothControls {
 
     fun BluetoothDevice.toBt(): BtDevice = BtDevice(
         address = address,
-        name = runCatching { name }.getOrNull()?.takeIf { it.isNotBlank() } ?: address,
+        // 没有名称时显示空字符串，由页面换成“未知设备”；不显示 MAC 地址。
+        name = runCatching { name }.getOrNull()?.takeIf { it.isNotBlank() }.orEmpty(),
         connected = runCatching { javaClass.getMethod("isConnected").invoke(this) as Boolean }.getOrDefault(false),
     )
 }
@@ -139,78 +140,79 @@ internal fun BluetoothPage(onBack: () -> Unit) {
         }
     }
 
-    FfluePageScaffold(stateKey = "device_bluetooth", title = stringResource(R.string.public_settings_bluetooth), onBack = onBack) {
-        item(key = "bt_switch") {
-            AgentSettingsGroup {
-                DeviceToggle(
-                    title = stringResource(R.string.public_settings_bluetooth),
-                    checked = on,
-                    enabled = controllable && !busy,
-                    onToggle = { next ->
-                        if (!readOnly && !busy) {
-                            busy = true
-                            scope.launch {
-                                if (!BluetoothControls.setEnabled(context, next)) context.toastFailed()
-                                busy = false
-                                found = emptyList()
-                                tick++
-                            }
-                        }
-                    },
-                    last = true,
+    val btSystem = remember { Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) }
+    val switchState = controlState(available = controllable, system = btSystem)
+    val discoverState = controlState(available = canDiscover, hasState = false)
+    val unknown = stringResource(R.string.device_bt_unknown)
+    fun nameOf(device: BtDevice) = device.name.ifBlank { unknown }
+    val switchRows = listOf(
+        toggleRow(
+            state = switchState,
+            title = stringResource(R.string.public_settings_bluetooth),
+            checked = on,
+            busy = busy,
+            system = btSystem,
+            onToggle = { next ->
+                if (!readOnly && !busy) {
+                    busy = true
+                    scope.launch {
+                        if (!BluetoothControls.setEnabled(context, next)) context.toastFailed()
+                        busy = false
+                        found = emptyList()
+                        tick++
+                    }
+                }
+            },
+        ),
+    )
+    val pairedRows = if (!on || switchState == ControlState.HIDDEN) emptyList() else paired.map { device ->
+        entryRow(
+            state = if (switchState == ControlState.ACTIVE) ControlState.ACTIVE else ControlState.READ_ONLY,
+            title = nameOf(device),
+            subtitle = stringResource(if (device.connected) R.string.device_bt_connected else R.string.device_bt_not_connected),
+            onClick = { selected = device },
+        )
+    }
+    val foundRows = if (!on || discoverState != ControlState.ACTIVE || switchState != ControlState.ACTIVE) emptyList() else buildList {
+        val tapToPair = stringResource(R.string.device_bt_tap_to_pair)
+        found.forEach { device ->
+            add(
+                entryRow(ControlState.ACTIVE, nameOf(device), tapToPair, onClick = {
+                    BluetoothControls.cancelDiscovery(context)
+                    // 配对确认由系统弹出（必要的系统界面）；结果通过配对状态广播读回。
+                    if (!BluetoothControls.pair(context, device.address)) context.toastFailed()
+                }),
+            )
+        }
+        val searchTitle = stringResource(if (discovering) R.string.device_bt_searching else R.string.device_bt_search)
+        add(
+            PolicyRow(ControlState.ACTIVE) { _, last ->
+                AgentSettingsEntry(
+                    title = searchTitle,
+                    enabled = !discovering,
+                    onClick = if (readOnly || discovering) null else ({
+                        found = emptyList()
+                        discovering = BluetoothControls.startDiscovery(context)
+                        if (!discovering) context.toastFailed()
+                    }),
+                    last = last,
                 )
-            }
-        }
-        if (on) {
-            item(key = "bt_paired") {
-                AgentSettingsGroup(stringResource(R.string.device_bt_paired)) {
-                    if (paired.isEmpty()) {
-                        AgentSettingsEntry(title = stringResource(R.string.device_bt_none), last = true)
-                    }
-                    paired.forEachIndexed { index, device ->
-                        AgentSettingsEntry(
-                            title = device.name,
-                            subtitle = stringResource(if (device.connected) R.string.device_bt_connected else R.string.device_bt_not_connected),
-                            onClick = if (readOnly) null else ({ selected = device }),
-                            last = index == paired.lastIndex,
-                        )
-                    }
-                }
-            }
-            if (canDiscover) {
-                item(key = "bt_found") {
-                    AgentSettingsGroup(stringResource(R.string.device_bt_available)) {
-                        found.forEach { device ->
-                            AgentSettingsEntry(
-                                title = device.name,
-                                subtitle = stringResource(R.string.device_bt_tap_to_pair),
-                                onClick = if (readOnly) null else ({
-                                    BluetoothControls.cancelDiscovery(context)
-                                    // 配对确认由系统弹出（必要的系统界面）；结果通过配对状态广播读回。
-                                    if (!BluetoothControls.pair(context, device.address)) context.toastFailed()
-                                }),
-                            )
-                        }
-                        AgentSettingsEntry(
-                            title = stringResource(if (discovering) R.string.device_bt_searching else R.string.device_bt_search),
-                            enabled = !discovering,
-                            onClick = if (readOnly || discovering) null else ({
-                                found = emptyList()
-                                discovering = BluetoothControls.startDiscovery(context)
-                                if (!discovering) context.toastFailed()
-                            }),
-                            last = true,
-                        )
-                    }
-                }
-            }
-        }
+            },
+        )
+    }
+    val pairedTitle = stringResource(R.string.device_bt_paired)
+    val availableTitle = stringResource(R.string.device_bt_available)
+
+    FfluePageScaffold(stateKey = "device_bluetooth", title = stringResource(R.string.public_settings_bluetooth), onBack = onBack) {
+        policyGroup("bt_switch", null, switchRows)
+        policyGroup("bt_paired", pairedTitle, pairedRows)
+        policyGroup("bt_found", availableTitle, foundRows)
     }
 
     selected?.let { device ->
         FlueAlertDialog(
             onDismissRequest = { selected = null },
-            title = device.name,
+            title = device.name.ifBlank { stringResource(R.string.device_bt_unknown) },
             text = stringResource(R.string.device_bt_unpair_hint),
             confirmText = stringResource(R.string.device_bt_unpair),
             dangerous = true,

@@ -16,6 +16,8 @@ import com.flue.launcher.surface.secret.BackDragResult
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +37,7 @@ import com.flue.launcher.surface.ui.rememberResumeTick
 import com.flue.launcher.ui.settings.agent.AgentSettingsEntry
 import com.flue.launcher.ui.settings.agent.AgentSettingsGroup
 import com.flue.launcher.ui.style.FlueButton
+import com.flue.launcher.ui.theme.LauncherTheme
 import com.flue.launcher.ui.style.FlueOutlinedButton
 import com.flue.launcher.ui.style.FlueTextField
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +80,9 @@ internal fun PublicSettingsListPage(
             else -> PublicSettingsNavigator.open(context, item)
         }
     }
+    val resume = rememberResumeTick()
+    val items = remember(resume) { PublicSettingsNavigator.visibleItems(context) }
+    val status = remember(resume) { PublicSettingsStatus.read(context) }
     FfluePageScaffold(
         stateKey = "public_settings",
         title = stringResource(R.string.public_settings_title),
@@ -84,10 +90,18 @@ internal fun PublicSettingsListPage(
     ) {
         item(key = "public_settings_items") {
             AgentSettingsGroup {
-                val items = PublicSettingsItem.entries
                 items.forEachIndexed { index, item ->
                     AgentSettingsEntry(
                         title = stringResource(item.labelRes),
+                        subtitle = status.line(context, item),
+                        leading = {
+                            Icon(
+                                imageVector = item.icon(),
+                                contentDescription = null,
+                                tint = LauncherTheme.style.accentColor,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
                         onClick = { open(item) },
                         last = index == items.lastIndex,
                     )

@@ -6,7 +6,6 @@ import com.flue.launcher.surface.apps.PublicAppRules
 import com.flue.launcher.surface.device.DeviceCommands
 import com.flue.launcher.surface.device.DisguiseControls
 import com.flue.launcher.surface.device.DisguiseRedirect
-import com.flue.launcher.surface.device.PublicAppsList
 import com.flue.launcher.surface.device.WifiSavedNetwork
 import com.flue.launcher.surface.device.WifiScanResult
 import com.flue.launcher.surface.device.WifiSecurity
@@ -121,13 +120,6 @@ class DeviceSettingsRoutingTest {
         assertFalse(PublicAppRules.isPackagePublic("com.android.settings", whitelist, ownPackage = "com.gaozai.surface"))
         // 完整模式不限制。
         assertTrue(PublicAppRules.isPackagePublic("com.android.settings", null, ownPackage = "com.gaozai.surface"))
-        assertEquals(
-            listOf("com.example.music", "com.example.chat"),
-            PublicAppsList.packagesOf(
-                linkedSetOf("com.example.music/.Main", "com.android.settings", "com.gaozai.surface/.Tool", "com.example.chat", "com.example.music"),
-                ownPackage = "com.gaozai.surface",
-            ),
-        )
     }
 
     @Test

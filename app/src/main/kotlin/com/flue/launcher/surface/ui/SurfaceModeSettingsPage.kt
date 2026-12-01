@@ -56,7 +56,6 @@ internal fun SurfaceModeSettingsPage(
     val mode by controller.mode.collectAsState()
     val resumeTick = rememberResumeTick()
     var targetRevision by remember { mutableStateOf(0) }
-    var routeRevision by remember { mutableStateOf(0) }
     var pickerOpen by remember { mutableStateOf(false) }
 
     val externalTarget = remember(targetRevision, resumeTick) {
@@ -221,36 +220,9 @@ internal fun SurfaceModeSettingsPage(
                 )
             }
         }
-        item(key = "surface_device_pages") {
-            // R27：公开设置里四类设备页的来源，只用于伪装模式。没有选过时按 FFlue 优先。
-            AgentSettingsGroup(stringResource(R.string.device_route_group)) {
-                val pages = com.flue.launcher.surface.publicsettings.PublicSettingsItem.entries.filter { it.devicePage != null }
-                pages.forEachIndexed { index, item ->
-                    val page = item.devicePage!!
-                    val useFflue = remember(routeRevision, resumeTick) {
-                        com.flue.launcher.surface.publicsettings.PublicSettingsNavigator.choice(context, page) !=
-                            com.flue.launcher.surface.publicsettings.DeviceRouteChoice.SYSTEM
-                    }
-                    AgentSettingsEntry(
-                        title = stringResource(item.labelRes),
-                        subtitle = stringResource(if (useFflue) R.string.device_route_fflue else R.string.device_route_system),
-                        onClick = {
-                            com.flue.launcher.surface.publicsettings.PublicSettingsNavigator.setChoice(
-                                context,
-                                page,
-                                if (useFflue) {
-                                    com.flue.launcher.surface.publicsettings.DeviceRouteChoice.SYSTEM
-                                } else {
-                                    com.flue.launcher.surface.publicsettings.DeviceRouteChoice.FFLUE
-                                },
-                            )
-                            routeRevision++
-                        },
-                        trailing = { FlueSwitchIndicator(checked = useFflue) },
-                        last = index == pages.lastIndex,
-                    )
-                }
-            }
+        item(key = "surface_public_pages") {
+            // R26–R28：伪装“设置”每页是否显示、设备页来源、做不到的项目怎么显示。
+            PublicPagesConfigGroup(resumeTick)
         }
         item(key = "surface_external") {
             AgentSettingsGroup(stringResource(R.string.surface_section_external)) {

@@ -6,10 +6,14 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flue.launcher.i18n.FlueComponentActivity
 import com.flue.launcher.surface.publicsettings.BuiltInPage
+import com.flue.launcher.surface.publicsettings.PublicSettingsItem
+import com.flue.launcher.surface.publicsettings.PublicSettingsNavigator
 import com.flue.launcher.ui.theme.ProvideGlobalUiScale
 import com.flue.launcher.ui.theme.WatchLauncherTheme
 import com.flue.launcher.viewmodel.LauncherViewModel
@@ -17,6 +21,14 @@ import com.flue.launcher.viewmodel.LauncherViewModel
 /** 按页面显示内置设置页。教程预览直接调用这里（外面包一层 [LocalDeviceReadOnly]）。 */
 @Composable
 internal fun BuiltInPageContent(page: BuiltInPage, onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val item = remember(page) { PublicSettingsItem.entries.first { it.builtIn == page } }
+    val fallback = remember(item) { PublicSettingsNavigator.config(context, item).fallback }
+    CompositionLocalProvider(LocalPageFallback provides fallback) { PageBody(page, onBack) }
+}
+
+@Composable
+private fun PageBody(page: BuiltInPage, onBack: () -> Unit) {
     when (page) {
         BuiltInPage.NETWORK -> NetworkPage(onBack)
         BuiltInPage.BLUETOOTH -> BluetoothPage(onBack)
