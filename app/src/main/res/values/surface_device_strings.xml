@@ -81,4 +81,5 @@
     <string name="public_page_fallback_hide">隐藏</string>
     <string name="public_page_fallback_read_only">只显示状态</string>
     <string name="public_page_fallback_system">打开系统设置子页</string>
+    <string name="public_page_system_warning">系统子页右上角有“搜索设置”，能搜到任意系统设置。</string>
 </resources>

@@ -118,5 +118,13 @@ private fun PublicPageDialog(item: PublicSettingsItem, revision: Int, onChanged:
                 )
             }
         }
+        if (useSystem || (PublicPageRules.hasFallback(item) && config.fallback == UnavailablePolicy.SYSTEM)) {
+            Text(
+                text = stringResource(R.string.public_page_system_warning),
+                color = LauncherTheme.style.secondaryTextColor,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            )
+        }
     }
 }

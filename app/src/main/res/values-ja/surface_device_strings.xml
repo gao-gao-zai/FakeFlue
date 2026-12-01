@@ -81,4 +81,5 @@
     <string name="public_page_fallback_hide">非表示</string>
     <string name="public_page_fallback_read_only">状態のみ表示</string>
     <string name="public_page_fallback_system">システム設定のサブページを開く</string>
+    <string name="public_page_system_warning">システムのページには「設定を検索」があり、任意のシステム設定に到達できます。</string>
 </resources>

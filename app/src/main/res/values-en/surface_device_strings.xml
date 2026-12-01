@@ -81,4 +81,5 @@
     <string name="public_page_fallback_hide">Hide</string>
     <string name="public_page_fallback_read_only">Show status only</string>
     <string name="public_page_fallback_system">Open system subpage</string>
+    <string name="public_page_system_warning">System pages have a “Search settings” button that can reach any system setting.</string>
 </resources>
